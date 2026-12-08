@@ -629,3 +629,74 @@ def test_aCancelledAppCloseKeepsTheActiveTab(
     assert window.session.active is not None
     assert window.session.active.displayName == "b.txt"
     assert window.folder is not None
+
+
+# ******************************************************************************
+def test_openingAFolderWithNoFilesShowsTheExplorer(
+    qapp: QApplication, tmp_path: Path, workingDirectory: None
+) -> None:
+    """A session with nothing to restore leaves no tabs, so the explorer shows."""
+    root = tmp_path / "work"
+    root.mkdir()
+
+    window = _window(tmp_path)
+    window.show()
+    qapp.processEvents()
+    window.openFolder(root)
+    qapp.processEvents()
+
+    assert window.ui.dockExplorer.isVisible()
+    _cleanClose(window)
+
+
+# ******************************************************************************
+def test_openingAFolderWithRestoredFilesLeavesTheExplorerAsIs(
+    qapp: QApplication, tmp_path: Path, workingDirectory: None
+) -> None:
+    """Restored tabs leave the explorer in the state the user left it in."""
+    root = tmp_path / "work"
+    root.mkdir()
+    (root / "a.txt").write_text("a", encoding="utf-8")
+
+    window = _window(tmp_path)
+    window.show()
+    qapp.processEvents()
+    window.openFolder(root)
+    qapp.processEvents()
+    window.openPath(root / "a.txt")
+    window.ui.dockExplorer.setVisible(False)
+    qapp.processEvents()
+    window.closeFolder()
+
+    window.openFolder(root)
+    qapp.processEvents()
+
+    assert not window.ui.dockExplorer.isVisible()
+    _cleanClose(window)
+
+
+# ******************************************************************************
+def test_openingAFolderWithMissingFilesShowsTheExplorer(
+    qapp: QApplication, tmp_path: Path, workingDirectory: None
+) -> None:
+    """Every recorded file missing opens no tabs, so the explorer shows."""
+    root = tmp_path / "work"
+    root.mkdir()
+    (root / "a.txt").write_text("a", encoding="utf-8")
+
+    window = _window(tmp_path)
+    window.show()
+    qapp.processEvents()
+    window.openFolder(root)
+    qapp.processEvents()
+    window.openPath(root / "a.txt")
+    window.closeFolder()
+
+    (root / "a.txt").unlink()
+    window.ui.dockExplorer.setVisible(False)
+    qapp.processEvents()
+    window.openFolder(root)
+    qapp.processEvents()
+
+    assert window.ui.dockExplorer.isVisible()
+    _cleanClose(window)

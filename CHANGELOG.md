@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Opening a folder whose session has no files to restore now shows the file
+  explorer; a folder with restored files leaves it as you left it.
 - The line-number gutter's digits now follow the editor's typeface from
   `preferences.toml`, instead of the fixed Noto Naskh Arabic.
 - The recommended editor typeface is now Jalebi Mono instead of Kawkab Mono:

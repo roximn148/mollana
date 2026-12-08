@@ -498,6 +498,10 @@ class MainWindow(QMainWindow):
         self.ui.trvExplorer.setRoot(root)
         self._enterWorkingDirectory(root)
         self._restoreSession(folder)
+        # A session with nothing to restore leaves no tabs; show the explorer
+        # so the folder's files are one double-click away.
+        if not self.session.documents:
+            self.ui.dockExplorer.setVisible(True)
         self.recentFolders.add(root)
         self._rebuildRecentFoldersMenu()
         self._updateTitle()
