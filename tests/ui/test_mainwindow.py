@@ -15,7 +15,15 @@ from pathlib import Path
 import pytest
 from pyraya import PyRaya
 from PySide6.QtCore import QEvent, QSize, Qt, QTimer
-from PySide6.QtGui import QColor, QIcon, QKeySequence, QMouseEvent, QPixmap, QTextCursor
+from PySide6.QtGui import (
+    QColor,
+    QFontDatabase,
+    QIcon,
+    QKeySequence,
+    QMouseEvent,
+    QPixmap,
+    QTextCursor,
+)
 from PySide6.QtWidgets import (
     QApplication,
     QDialog,
@@ -1206,8 +1214,11 @@ def test_newDocumentsInheritTheAssistMode(qapp: QApplication, tmp_path: Path) ->
 
 
 # ******************************************************************************
-def test_viewMenuTogglesTheLineNumbersGutter(qapp: QApplication, tmp_path: Path) -> None:
+def test_viewMenuTogglesTheLineNumbersGutter(
+    qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Line numbers start on, the toggle fans out, and the choice persists."""
+    monkeypatch.setattr(QFontDatabase, "families", lambda: ["A Real Font"])
     window = _window(tmp_path)
     window.onNew()
     editor = window.ui.tbwEditors.activeEditor()
@@ -1217,9 +1228,9 @@ def test_viewMenuTogglesTheLineNumbersGutter(qapp: QApplication, tmp_path: Path)
     assert action.isCheckable()
     assert action.isChecked()
     assert editor.isGutterEnabled()
-    # The gutter digits: Noto Naskh Arabic at the editor's point size.
-    _, size = resolveTypeface(window.settings.Appearances)
-    assert editor.gutterFont().families()[0] == "Noto Naskh Arabic"
+    # The gutter digits: the editor's typeface, resolved from the preferences.
+    family, size = resolveTypeface(window.settings.Appearances)
+    assert editor.gutterFont().families()[0] == family
     assert editor.gutterFont().pointSizeF() == size
 
     action.setChecked(False)

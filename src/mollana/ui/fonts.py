@@ -27,10 +27,6 @@ EDITOR_FONT_FAMILIES: tuple[str, ...] = PyRayaFonts
 EDITOR_FONT_SIZE: float = DefaultFontSize
 """PyRaya's default point size."""
 
-GUTTER_FONT_FAMILY: str = "Noto Naskh Arabic"
-"""Family of the line-number gutter's digits."""
-
-
 # ******************************************************************************
 def _firstInstalled(available: set[str]) -> str:
     """The first preferred family installed here; PyRaya's own fallback rule."""
@@ -75,6 +71,6 @@ def editorFont(family: str, size: float) -> QFont:
 
 
 # ******************************************************************************
-def gutterFont(size: float) -> QFont:
-    """A font for the line-number gutter: Naskh digits at the editor's size."""
-    return editorFont(GUTTER_FONT_FAMILY, size)
+def gutterFont(family: str, size: float) -> QFont:
+    """A font for the line-number gutter: the editor's typeface."""
+    return editorFont(family, size)

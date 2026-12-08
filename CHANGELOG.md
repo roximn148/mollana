@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The line-number gutter's digits now follow the editor's typeface from
+  `preferences.toml`, instead of the fixed Noto Naskh Arabic.
 - The recommended editor typeface is now Jalebi Mono instead of Kawkab Mono:
   when `FontFamily` is empty in `preferences.toml`, automatic resolution picks
   Jalebi Mono if it is installed, and Kawkab Mono is the fallback when it is

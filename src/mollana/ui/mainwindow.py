@@ -152,7 +152,7 @@ class MainWindow(QMainWindow):
         editor = self.ui.tbwEditors.bind(document, text)
         editor.setFontFamily(self._editorTypeface[0])
         editor.setFontSize(self._editorTypeface[1])
-        editor.setGutterFont(gutterFont(self._editorTypeface[1]))
+        editor.setGutterFont(gutterFont(*self._editorTypeface))
         editor.setGutterEnabled(self.ui.actionLineNumbers.isChecked())
         editor.setAutoWrapEnabled(self.ui.actionAutoEnveloping.isChecked())
         editor.setAddWordHandler(self.openLearnDialog)
