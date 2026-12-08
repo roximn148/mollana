@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The recommended editor typeface is now Jalebi Mono instead of Kawkab Mono:
+  when `FontFamily` is empty in `preferences.toml`, automatic resolution picks
+  Jalebi Mono if it is installed, and Kawkab Mono is the fallback when it is
+  not.
+- The editor no longer applies its localized letter forms (the 'locl' OpenType
+  feature) to the typeface, undoing the 0.2.0a2 change that paired the font's
+  Urdu forms with the Urdu locale.
+- Diacritical marks (harakat) no longer receive their own italic highlighting.
+
 ## [0.2.0a2] - 2026-11-20
 
 ### Added

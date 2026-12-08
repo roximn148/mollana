@@ -264,7 +264,7 @@ requires-dist = [
     { name = "confz", specifier = ">=2.1.0" },
     { name = "platformdirs", specifier = ">=4.5.0" },
     { name = "pydantic", specifier = ">=2.12.5" },
-    { name = "pyraya", specifier = ">=0.1.0a15" },
+    { name = "pyraya", specifier = ">=0.1.0a17" },
     { name = "pyside6-essentials", specifier = ">=6.12.0" },
     { name = "romanalfaz", specifier = ">=0.2.0a1" },
     { name = "strenum", specifier = ">=0.4.15" },
@@ -439,15 +439,15 @@ wheels = [
 
 [[package]]
 name = "pyraya"
-version = "0.1.0a15"
+version = "0.1.0a17"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pyside6-essentials" },
     { name = "romanalfaz" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/00/ee/27a2adfea6c42d62dc39c5e9c3bc930b9522eaa0afcea8ec33014c427d6c/pyraya-0.1.0a15.tar.gz", hash = "sha256:711ac3d81fa8a116bcd6468cd26767924c4bf06a4c79fb1a536d6ba22625a8f2", size = 139661, upload-time = "2026-11-16T01:30:58.603Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/96/4c/cc06275647a63c80682a793f135365f91b45f0db2f4e84d6272547e71dec/pyraya-0.1.0a17.tar.gz", hash = "sha256:1e184a089ae6392ca2c45dba12272e8ad4911f7290b8e211849315ca53499625", size = 139194, upload-time = "2026-12-08T02:10:53.428Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/9e/c0/0c6cb57ae83af40d67fee84b8d48fad9e414a7fb8af3dd3d7d0c549214b6/pyraya-0.1.0a15-py3-none-any.whl", hash = "sha256:4cdc7b5e20d161ef9d4ead3ac71a9d53765fb550bf892753839a234231f04637", size = 135408, upload-time = "2026-11-16T01:30:57.249Z" },
+    { url = "https://files.pythonhosted.org/packages/83/6e/81c6edf154eb6c8858114749a98a937236805e7307d8bd7cf75486a169c4/pyraya-0.1.0a17-py3-none-any.whl", hash = "sha256:7ad4cb60721ad1b1f3d5499ab43b60960843bc158a6efe553b8b683ab3c5e0b2", size = 134985, upload-time = "2026-12-08T02:10:51.708Z" },
 ]
 
 [[package]]
