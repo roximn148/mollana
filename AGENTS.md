@@ -184,8 +184,10 @@ stored in the dictionary catalogue.
   `[Main]` table is cast to a plain mapping because tomlkit types every lookup as `Item`.
 - A frozen build must ship distribution metadata (`copy_metadata("mollana")` in
   `mollana.spec`), or `ApplicationVersion` falls back to `0.0.0+unknown`. The spec also
-  collects `pyraya/qamoos.sym` and `romanalfaz/UrduWords5k.sym`; both packages load them
-  from beside their modules.
+  collects `pyraya/qamoos.sym`, which PyRaya loads from beside its module; romanalfaz's
+  bundled `UrduWords5k.sym` is deliberately not shipped — PyRaya always passes qamoos
+  as the starter vocabulary (skipping that fallback), and Mollana never constructs
+  `RomanAlfaz` without vocabularies.
 - The frozen app is a PyInstaller **onedir** at `dist/Mollana`; the installer packs that
   tree. Build order is PyInstaller → Inno Setup, because the installer `#include`s
   `build/version.iss`, written by the spec during the freeze.

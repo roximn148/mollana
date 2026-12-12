@@ -108,7 +108,10 @@ datas = [
         if Path(entry[0].replace("\\", "/")).name == "METADATA"
     ),
     *collect_data_files("pyraya", includes=["*.sym"]),
-    *collect_data_files("romanalfaz", includes=["*.sym"]),
+    # romanalfaz's bundled UrduWords5k.sym is deliberately not shipped: PyRaya
+    # always constructs RomanAlfaz with qamoos.sym as the starter vocabulary,
+    # which skips that fallback, and Mollana never constructs the engine
+    # without vocabularies — the bundled wordlist is never read.
     # The window loads its icons (SVG catalogue, brand image, and .ico) from
     # files, not from a compiled resource module, so the image folder travels
     # beside the package.
