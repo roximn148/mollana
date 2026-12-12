@@ -24,6 +24,7 @@ from PySide6.QtGui import (
     QPixmap,
     QTextCursor,
 )
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
     QDialog,
@@ -565,14 +566,14 @@ def test_menusAndToolbarKeepTheirContract(qapp: QApplication, tmp_path: Path) ->
 
 # ******************************************************************************
 def test_viewMenuTogglesTheExplorerDock(qapp: QApplication, tmp_path: Path) -> None:
-    """The explorer dock starts hidden; the View action brings it up and back."""
+    """The explorer dock starts hidden; F8 and the View action bring it up and back."""
     window = _window(tmp_path)
     action = window.ui.actionFileExplorer
     dock = window.ui.dockExplorer
 
     assert action.objectName() == "actionFileExplorer"
     assert action.text() == "File Explorer"
-    assert action.shortcut() == QKeySequence()
+    assert action.shortcut() == QKeySequence("F8")
     assert action.isCheckable()
     assert not action.isChecked()
     assert not dock.isVisible()  # hidden until the View action calls for it
@@ -580,13 +581,13 @@ def test_viewMenuTogglesTheExplorerDock(qapp: QApplication, tmp_path: Path) -> N
     qapp.processEvents()
     assert not dock.isVisible()  # still hidden now that the window is up
 
-    action.trigger()
+    QTest.keyClick(window, Qt.Key.Key_F8)
     qapp.processEvents()
     assert dock.isVisible()
     assert action.isChecked()
     assert window.dockWidgetArea(dock) == Qt.DockWidgetArea.LeftDockWidgetArea
 
-    action.trigger()
+    QTest.keyClick(window, Qt.Key.Key_F8)
     qapp.processEvents()
     assert not dock.isVisible()
     assert not action.isChecked()

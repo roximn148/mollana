@@ -49,7 +49,7 @@ src/mollana/
 └── ui/
     ├── mainwindow.py       # menu/action wiring, save/close/dictionary flush
     ├── mainwindowui.py     # hand-written window construction
-    ├── explorer.py         # FileExplorer (QTreeView over QFileSystemModel)
+    ├── explorer.py         # FileExplorer (path field + QTreeView over QFileSystemModel)
     ├── editor_pane.py      # EditorPane (QTabWidget of PyRaya)
     ├── fonts.py            # the editor typeface, resolved once from PyRaya
     ├── keyboard.py         # UrduKeyboardPanel + UrduKeyboardDock — one keyboard, typed into the focused widget

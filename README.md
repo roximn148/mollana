@@ -60,7 +60,7 @@ Features
 
 ### Files and workspaces
 
-* Open several files at once in tabs, with a file explorer that docks on either edge or hides entirely.
+* Open several files at once in tabs, with a file explorer that docks on either edge and toggles with F8; a read-only field above the tree shows the active folder's full path, ready to copy.
 * Open a folder and Mollana remembers your workspace: the open files, their tab order, the active tab and the caret position. Closing and reopening the folder puts you back where you left off.
 * Unsaved drafts survive a crash — they are kept in the folder's private `.mollana` folder until you save them under a real name.
 * Recent-files and recent-folders lists, and a one-time warning when a folder is read-only and the session cannot be saved.

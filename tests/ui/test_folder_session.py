@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import pytest
-from PySide6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtWidgets import QApplication, QLineEdit, QMessageBox
 
 from mollana.editor.dictionaries import DictionaryStore
 from mollana.editor.folder import (
@@ -124,6 +124,28 @@ def test_openFolderCreatesASessionAndShowsIt(
     # Folder only, no document: the widget title is the folder name; the
     # platform appends the app name to the native caption itself.
     assert window.windowTitle() == root.name
+    field = window.ui.trvExplorer.findChild(QLineEdit, "txtFolderPath")
+    assert field is not None
+    assert field.text() == str(root)
+    _cleanClose(window)
+
+
+# ******************************************************************************
+def test_closingTheFolderHidesTheExplorerPathField(
+    qapp: QApplication, tmp_path: Path, workingDirectory: None
+) -> None:
+    root = tmp_path / "work"
+    root.mkdir()
+
+    window = _window(tmp_path)
+    window.openFolder(root)
+    field = window.ui.trvExplorer.findChild(QLineEdit, "txtFolderPath")
+    assert field is not None
+    assert not field.isHidden()
+
+    window.onCloseFolder()
+
+    assert field.isHidden()
     _cleanClose(window)
 
 

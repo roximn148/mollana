@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The explorer dock now names the folder it shows: a read-only field above
+  the tree carries the full path, ready to select and copy.
+- F8 shows or hides the explorer dock; the View menu's File Explorer entry
+  carries the shortcut.
+
 ### Changed
 
 - Opening a folder whose session has no files to restore now shows the file

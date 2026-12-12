@@ -383,6 +383,7 @@ class MainWindowUi:
         self.actionFileExplorer = self.dockExplorer.toggleViewAction()
         self.actionFileExplorer.setObjectName("actionFileExplorer")
         self.actionFileExplorer.setText("File Explorer")
+        self.actionFileExplorer.setShortcut(QKeySequence("F8"))
         self.actionFileExplorer.setIcon(icon("file-tree"))
         self.menuView.addAction(self.actionFileExplorer)
 
