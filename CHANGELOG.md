@@ -22,6 +22,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Urdu forms with the Urdu locale.
 - Diacritical marks (harakat) no longer receive their own italic highlighting.
 
+### Fixed
+
+- A tab's unsaved-changes mark and the close-time save prompt now also cover
+  edits made after the first save: previously, once a file had been saved, any
+  further edits left the tab looking clean, and closing the application
+  discarded them without a word.
+
 ## [0.2.0a2] - 2026-11-20
 
 ### Added

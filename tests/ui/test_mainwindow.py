@@ -136,6 +136,32 @@ def test_openPathSavesThroughTheDocument(qapp: QApplication, tmp_path: Path) -> 
 
 
 # ******************************************************************************
+def test_editingAfterSaveMarksTheDocumentDirtyAgain(qapp: QApplication, tmp_path: Path) -> None:
+    source = tmp_path / "note.txt"
+    source.write_text("a", encoding="utf-8")
+
+    window = _window(tmp_path)
+    document = window.openPath(source)
+    assert document is not None
+    editor = window.ui.tbwEditors.activeEditor()
+    assert editor is not None
+
+    editor.insertPlainText("b")
+    assert document.dirty
+    assert window.saveDocument(document) is True
+    assert not document.dirty
+
+    # Regression: the save must re-arm the widget's modified flag, or the
+    # next edit emits no modificationChanged and the document stays clean.
+    editor.insertPlainText("c")
+    assert document.dirty
+    assert window.session.dirtyDocuments == [document]
+
+    document.dirty = False  # close clean, without a save prompt
+    window.close()
+
+
+# ******************************************************************************
 def test_openingTheSamePathReusesItsTab(qapp: QApplication, tmp_path: Path) -> None:
     source = tmp_path / "note.txt"
     source.write_text("x", encoding="utf-8")

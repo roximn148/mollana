@@ -359,6 +359,10 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "Save", f"Cannot save:\n{error}")
             return False
 
+        # Buffer == disk again: re-arm the widget's modified flag, so the next
+        # edit transitions it False -> True and the dirty mirror fires. Qt only
+        # emits modificationChanged on a change; a stale True would silence it.
+        editor.document().setModified(False)
         self.ui.tbwEditors.refreshTitle(document)
         self._updateTitle()
         self.recent.add(written)
