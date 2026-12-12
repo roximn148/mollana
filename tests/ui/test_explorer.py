@@ -45,6 +45,16 @@ def test_theFieldIsVisibleOnlyWhileARootIsSet(qapp: QApplication, tmp_path: Path
 
 
 # ******************************************************************************
+def test_theLayoutUsesTightMargins(qapp: QApplication) -> None:
+    explorer = FileExplorer()
+    layout = explorer.layout()
+    assert layout is not None
+    margins = layout.contentsMargins()
+    assert (margins.left(), margins.top(), margins.right(), margins.bottom()) == (2, 2, 0, 0)
+    assert layout.spacing() == 2
+
+
+# ******************************************************************************
 def test_theFieldSitsAboveTheTree(qapp: QApplication) -> None:
     explorer = FileExplorer()
     field = explorer.findChild(QLineEdit, "txtFolderPath")

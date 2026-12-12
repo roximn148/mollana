@@ -51,6 +51,8 @@ class FileExplorer(QWidget):
         self._tree.doubleClicked.connect(self.onDoubleClicked)
 
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(2, 2, 0, 0)
+        layout.setSpacing(2)
         layout.addWidget(self._pathField)
         layout.addWidget(self._tree)
 
