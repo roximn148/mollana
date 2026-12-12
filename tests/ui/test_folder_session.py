@@ -121,7 +121,9 @@ def test_openFolderCreatesASessionAndShowsIt(
     assert (root / MANIFEST_DIRNAME / MANIFEST_FILENAME).is_file()
     assert window.ui.trvExplorer.root() == root
     assert Path.cwd() == root
-    assert window.windowTitle().startswith(f"Mollana - {root.name}")
+    # Folder only, no document: the widget title is the folder name; the
+    # platform appends the app name to the native caption itself.
+    assert window.windowTitle() == root.name
     _cleanClose(window)
 
 

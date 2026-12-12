@@ -873,8 +873,14 @@ class MainWindow(QMainWindow):
     # Chrome
     # **************************************************************************
     def _updateTitle(self) -> None:
-        """Compose the window title from the folder and the active document."""
-        parts = [Rx.ApplicationTitle]
+        """Compose the window title from the folder and the active document.
+
+        The app name is deliberately not seeded: ``RApplication`` sets the
+        application display name, and the platform QPA plugin appends it to
+        the native caption (Qt's convention) — seeding it here would show
+        the name twice. An empty title reads as the app name alone.
+        """
+        parts: list[str] = []
         folder = self.session.folder
         if folder is not None:
             parts.append(folder.root.name)

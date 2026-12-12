@@ -104,7 +104,9 @@ def test_newDocumentOpensOneTab(qapp: QApplication, tmp_path: Path) -> None:
     window.onNew()
     assert window.ui.tbwEditors.count() == 1
     assert window.session.active is not None
-    assert window.windowTitle().startswith("Mollana")
+    # The app name is not part of the widget title: the platform QPA plugin
+    # appends the application display name to the native caption itself.
+    assert window.windowTitle() == "Untitled"
     window.close()
 
 
