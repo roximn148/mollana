@@ -80,12 +80,21 @@ class StubEditor:
 
 # ******************************************************************************
 @dataclass
+class StubKeyboard:
+    """The subset of ``KeyboardConfig`` the window reads."""
+
+    LearnDlgKbdAlwaysOn: bool = True
+
+
+# ******************************************************************************
+@dataclass
 class StubSettings:
     """Stand-in for ``RSettings`` so tests never touch the user's preferences."""
 
     Main: StubMain = field(default_factory=StubMain)
     Appearances: StubAppearances = field(default_factory=StubAppearances)
     Editor: StubEditor = field(default_factory=StubEditor)
+    Keyboard: StubKeyboard = field(default_factory=StubKeyboard)
     saved: bool = False
 
     def save(self) -> None:
@@ -93,10 +102,10 @@ class StubSettings:
 
 
 # ******************************************************************************
-def _window(tmp_path: Path) -> MainWindow:
+def _window(tmp_path: Path, settings: StubSettings | None = None) -> MainWindow:
     store = DictionaryStore(tmp_path / "dictionaries")
     store.ensureDefault()
-    return MainWindow(Session(), store, StubSettings())
+    return MainWindow(Session(), store, settings if settings is not None else StubSettings())
 
 
 # ******************************************************************************
@@ -921,7 +930,7 @@ def test_learnDialogBorrowsTheDockKeyboard(qapp: QApplication, tmp_path: Path, m
 
     assert window.openLearnDialog("سلام") == "سلام"
     assert created["keyboard"] is panel
-    assert created["visible"] is True  # inherited from the open dock
+    assert created["visible"] is True  # always-on forces the keyboard up
     assert created["dockHiddenDuring"] is True  # requirement: the dock steps aside
     assert created["actionUncheckedDuring"] is True
     assert created["taken"] is True
@@ -931,8 +940,9 @@ def test_learnDialogBorrowsTheDockKeyboard(qapp: QApplication, tmp_path: Path, m
 
 
 # ******************************************************************************
-def test_learnDialogKeepsAClosedDockClosed(qapp: QApplication, tmp_path: Path, monkeypatch) -> None:
-    """A closed dock lends a hidden keyboard and stays closed afterwards."""
+def _stubLearnDialog(monkeypatch) -> dict[str, object]:
+    """A ``LearnWordDialog`` stand-in recording the visibility it was handed."""
+    created: dict[str, object] = {}
 
     class StubDialog:
         def __init__(
@@ -944,7 +954,7 @@ def test_learnDialogKeepsAClosedDockClosed(qapp: QApplication, tmp_path: Path, m
             keyboard=None,
             keyboardVisible: bool = True,
         ) -> None:
-            self.visible = keyboardVisible
+            created["visible"] = keyboardVisible
 
         def exec(self) -> QDialog.DialogCode:
             return QDialog.DialogCode.Rejected
@@ -956,6 +966,15 @@ def test_learnDialogKeepsAClosedDockClosed(qapp: QApplication, tmp_path: Path, m
             pass
 
     monkeypatch.setattr("mollana.ui.mainwindow.LearnWordDialog", StubDialog)
+    return created
+
+
+# ******************************************************************************
+def test_learnDialogForcesTheKeyboardOverAClosedDock(
+    qapp: QApplication, tmp_path: Path, monkeypatch
+) -> None:
+    """Always-on shows the dialog's keyboard whatever state the dock is in."""
+    created = _stubLearnDialog(monkeypatch)
     window = _window(tmp_path)
     window.show()
     dock = window.ui.dockKeyboard
@@ -965,8 +984,36 @@ def test_learnDialogKeepsAClosedDockClosed(qapp: QApplication, tmp_path: Path, m
     assert not dock.isVisible()
 
     assert window.openLearnDialog("سلام") is None
-    assert dock.widget() is panel
+    assert created["visible"] is True  # the preference forces it, dock closed
+    assert dock.widget() is panel  # the one panel came home
+    assert not dock.isVisible()  # and the dock stayed closed
+    window.close()
+
+
+# ******************************************************************************
+def test_alwaysOnOffTheDialogFollowsTheDock(
+    qapp: QApplication, tmp_path: Path, monkeypatch
+) -> None:
+    """With the preference off, the dialog starts in the dock's own state."""
+    created = _stubLearnDialog(monkeypatch)
+    settings = StubSettings()
+    settings.Keyboard.LearnDlgKbdAlwaysOn = False
+    window = _window(tmp_path, settings)
+    window.show()
+    dock = window.ui.dockKeyboard
+    qapp.processEvents()
+
     assert not dock.isVisible()
+    assert window.openLearnDialog("سلام") is None
+    assert created["visible"] is False
+    assert not dock.isVisible()
+
+    dock.setVisible(True)
+    qapp.processEvents()
+    assert dock.isVisible()
+    assert window.openLearnDialog("سلام") is None
+    assert created["visible"] is True
+    assert dock.isVisible()
     window.close()
 
 

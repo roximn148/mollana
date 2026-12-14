@@ -404,8 +404,8 @@ class UrduKeyboardDock(QDockWidget):
         """Lend the app's keyboard panel to a modal dialog.
 
         Returns:
-            The panel and whether the dock was open, so the dialog can start
-            the keyboard in the same state and the dock can be restored.
+            The panel and whether the dock was open, so the dock can be
+            restored to its own state when the dialog closes.
         """
         panel = self._panel
         wasVisible = not self.isHidden()

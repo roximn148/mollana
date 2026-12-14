@@ -119,6 +119,19 @@ class EditorConfig(BaseModel):
 
 
 # ******************************************************************************
+class KeyboardConfig(BaseModel):
+    """On-screen keyboard options, persisted in the ``[Keyboard]`` table."""
+
+    LearnDlgKbdAlwaysOn: bool = Field(
+        default=True,
+        description=(
+            "Show the on-screen keyboard whenever the Add Word dialog opens, "
+            "whatever state the main window's keyboard dock is in. Default is true"
+        ),
+    )
+
+
+# ******************************************************************************
 CONFIG_FILENAME: str = "preferences.toml"
 """Filename of the configurations file."""
 
@@ -157,6 +170,17 @@ def _defaultEditorTable() -> Table:
 
 
 # ******************************************************************************
+def _defaultKeyboardTable() -> Table:
+    """Build a ``[Keyboard]`` table holding every field's commented default."""
+    keyboard = tomlkit.table()
+    for fieldName, fieldInfo in KeyboardConfig.model_fields.items():
+        keyboard.add(tomlkit.comment(fieldInfo.description or ""))
+        keyboard.add(fieldName, fieldInfo.get_default(call_default_factory=True))
+        keyboard.add(tomlkit.nl())
+    return keyboard
+
+
+# ******************************************************************************
 def _createConfigToml() -> tomlkit.TOMLDocument:
     """Create a preference document populated with defaults."""
     tdoc = tomlkit.TOMLDocument()
@@ -169,6 +193,7 @@ def _createConfigToml() -> tomlkit.TOMLDocument:
     tdoc["Main"] = _defaultMainTable()
     tdoc["Appearances"] = _defaultAppearancesTable()
     tdoc["Editor"] = _defaultEditorTable()
+    tdoc["Keyboard"] = _defaultKeyboardTable()
     tdoc.add(separator)
 
     return tdoc
@@ -196,6 +221,14 @@ def _editorTable(tdoc: tomlkit.TOMLDocument) -> dict[str, Any]:
     if "Editor" not in tdoc:
         tdoc["Editor"] = _defaultEditorTable()
     return cast(dict[str, Any], tdoc["Editor"])
+
+
+# ******************************************************************************
+def _keyboardTable(tdoc: tomlkit.TOMLDocument) -> dict[str, Any]:
+    """Return ``tdoc``'s ``[Keyboard]`` table, creating it when absent."""
+    if "Keyboard" not in tdoc:
+        tdoc["Keyboard"] = _defaultKeyboardTable()
+    return cast(dict[str, Any], tdoc["Keyboard"])
 
 
 # ******************************************************************************
@@ -256,10 +289,20 @@ class TomlLoader(Loader):
         except ValidationError as error:
             editorConfig = cls._repairEditorSection(editorTable, error, log)
 
+        if "Keyboard" not in tdoc:
+            log.warning('"Keyboard" section missing from config TOML')
+        keyboardTable = _keyboardTable(tdoc)
+
+        try:
+            keyboardConfig = KeyboardConfig.model_validate(keyboardTable)
+        except ValidationError as error:
+            keyboardConfig = cls._repairKeyboardSection(keyboardTable, error, log)
+
         configUpdate: dict[str, Any] = {
             "Main": mainConfig,
             "Appearances": appearancesConfig,
             "Editor": editorConfig,
+            "Keyboard": keyboardConfig,
         }
         cls.update_dict_recursively(config, configUpdate)
 
@@ -339,6 +382,25 @@ class TomlLoader(Loader):
 
         return EditorConfig.model_validate(editorTable)
 
+    # **************************************************************************
+    @classmethod
+    def _repairKeyboardSection(
+        cls, keyboardTable: dict[str, Any], error: ValidationError, log: logging.Logger
+    ) -> KeyboardConfig:
+        """Reset invalid values to their defaults, and validate again."""
+        log.warning(f'{error.error_count()} error(s) found in preferences "Keyboard" section')
+
+        for detail in error.errors():
+            location = detail["loc"]
+            field = str(location[0]) if location else ""
+            log.warning(f'{field}="{detail["input"]}": {detail["msg"]}')
+            if field in KeyboardConfig.model_fields:
+                log.debug(f'Resetting {field}="{detail["input"]}" to default')
+                fieldInfo = KeyboardConfig.model_fields[field]
+                keyboardTable[field] = fieldInfo.get_default(call_default_factory=True)
+
+        return KeyboardConfig.model_validate(keyboardTable)
+
 
 # ******************************************************************************
 register_loader(TomlSource, TomlLoader)
@@ -363,6 +425,7 @@ class RSettings(BaseConfig):
     Main: MainConfig = Field(default_factory=MainConfig)
     Appearances: AppearancesConfig = Field(default_factory=AppearancesConfig)
     Editor: EditorConfig = Field(default_factory=EditorConfig)
+    Keyboard: KeyboardConfig = Field(default_factory=KeyboardConfig)
 
     CONFIG_SOURCES = TomlSource(tomlFile=paths.configDir() / CONFIG_FILENAME)
 
@@ -412,6 +475,10 @@ class RSettings(BaseConfig):
         editorTable = _editorTable(tdoc)
         for fieldName in EditorConfig.model_fields:
             editorTable[fieldName] = getattr(self.Editor, fieldName)
+
+        keyboardTable = _keyboardTable(tdoc)
+        for fieldName in KeyboardConfig.model_fields:
+            keyboardTable[fieldName] = getattr(self.Keyboard, fieldName)
 
         filePath.parent.mkdir(parents=True, exist_ok=True)
         filePath.write_text(tomlkit.dumps(tdoc), encoding="utf-8")

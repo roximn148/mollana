@@ -9,9 +9,9 @@
 PyRaya's built-in learn dialog is modal, and Qt discards input aimed at any
 other window while a modal dialog is up — including clicks on the main
 window's keyboard dock. The panel therefore travels: the dock lends it to
-this dialog, the dialog shows it (or keeps it hidden, inheriting the dock's
-state), and F2 toggles it here just as it does in the main window. On close
-the panel goes home.
+this dialog, the dialog shows it in the state the caller hands it, and F2
+toggles it here just as it does in the main window. On close the panel goes
+home.
 
 The field, the live roman preview and the OK gating (a non-empty, mappable
 word) all come from :class:`pyraya.AddWordDialog`; this subclass adds the
@@ -105,21 +105,23 @@ class LearnWordDialog(AddWordDialog):
             parent: The parent widget.
             keyboard: The application's panel, lent by the dock. Without
                 one the dialog has no keyboard (the panel is never copied).
-            keyboardVisible: Whether the panel starts shown, inherited from
-                the dock's own state.
+            keyboardVisible: Whether the panel starts shown, as the caller
+                decides (the window's preference or the dock's state).
         """
         super().__init__(prefill, hint, parent)
         self.setWindowTitle("Add Word")
         buttonBox = self.findChild(QDialogButtonBox)
 
-        # The word and its roman preview speak with the editor's typeface.
+        # The word and its roman preview speak with the editor's typeface,
+        # span the dialog's width, and center their text.
         field = self.findChild(QLineEdit)
         assert field is not None
         field.setFont(font)
+        field.setAlignment(Qt.AlignmentFlag.AlignCenter)
         preview = self.findChild(QLabel)
         assert preview is not None
         preview.setFont(font)
-        preview.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        preview.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter)
         preview.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
 
         # The buttons grow to the compact key height, so the dialog reads as
@@ -134,6 +136,11 @@ class LearnWordDialog(AddWordDialog):
                 if button is not None:
                     button.setMinimumHeight(keyHeight)
                     button.setMinimumWidth(80)
+            # The pair sits centered as a unit instead of stretching across
+            # the dialog's width.
+            layout = self.layout()
+            assert isinstance(layout, QVBoxLayout)
+            layout.setAlignment(buttonBox, Qt.AlignmentFlag.AlignHCenter)
 
         self._panelKeyboard = keyboard
         if keyboard is not None:

@@ -72,8 +72,8 @@ def test_dialogTypefaceMatchesTheEditor(qapp: QApplication) -> None:
 
 
 # ******************************************************************************
-def test_previewSpansTheDialogRightAligned(qapp: QApplication) -> None:
-    """The roman preview fills the width, its text flush right like the field."""
+def test_wordAndPreviewSpanTheDialogCentered(qapp: QApplication) -> None:
+    """The field and the roman preview fill the width, their text centered."""
     dialog, _panel = _dialog("سلام")
     dialog.show()
     qapp.processEvents()
@@ -81,7 +81,8 @@ def test_previewSpansTheDialogRightAligned(qapp: QApplication) -> None:
     preview = dialog.findChild(QLabel)
     assert field is not None and preview is not None
 
-    assert preview.alignment() & Qt.AlignmentFlag.AlignRight
+    assert field.alignment() & Qt.AlignmentFlag.AlignHCenter
+    assert preview.alignment() & Qt.AlignmentFlag.AlignHCenter
     assert preview.sizePolicy().horizontalPolicy() == QSizePolicy.Policy.Expanding
     assert preview.width() == field.width()
     dialog.close()
@@ -109,6 +110,22 @@ def test_dialogButtonsAreAtLeastKeyHeight(qapp: QApplication) -> None:
 
 
 # ******************************************************************************
+def test_dialogButtonsAreCenteredAsAPair(qapp: QApplication) -> None:
+    """OK and Cancel sit centered as a unit, not stretched across the dialog."""
+    dialog, _panel = _dialog("سلام")
+    dialog.show()
+    qapp.processEvents()
+    box = dialog.findChild(QDialogButtonBox)
+    assert box is not None
+
+    # The pair keeps its preferred width instead of stretching across the
+    # dialog, and that unit sits centered in it.
+    assert box.width() <= box.sizeHint().width() + 2
+    assert abs(box.geometry().center().x() - dialog.width() // 2) <= 4
+    dialog.close()
+
+
+# ******************************************************************************
 def test_dialogBorrowsTheOneKeyboardPanel(qapp: QApplication) -> None:
     """The dialog adopts the caller's panel, never building a second one."""
     dialog, panel = _dialog("سلام")
@@ -118,8 +135,8 @@ def test_dialogBorrowsTheOneKeyboardPanel(qapp: QApplication) -> None:
 
 
 # ******************************************************************************
-def test_keyboardInheritsTheDocksState(qapp: QApplication) -> None:
-    """An open dock brings the keyboard up in the dialog; a closed one does not."""
+def test_keyboardStartsInTheHandedState(qapp: QApplication) -> None:
+    """The dialog shows the panel exactly in the state the caller handed it."""
     openDialog, openPanel = _dialog(keyboardVisible=True)
     openDialog.show()
     qapp.processEvents()

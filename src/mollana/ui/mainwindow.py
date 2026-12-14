@@ -214,7 +214,8 @@ class MainWindow(QMainWindow):
         """Open the Add Word entry with the window's one keyboard.
 
         The modal dialog cannot reach the dock, so the dock lends it the
-        panel; the keyboard starts in the dock's own state, F2 toggles it
+        panel; the keyboard starts shown whenever ``LearnDlgKbdAlwaysOn``
+        is on, and otherwise follows the dock's own state. F2 toggles it
         inside the dialog, and the panel goes home when the dialog closes.
 
         Args:
@@ -224,7 +225,10 @@ class MainWindow(QMainWindow):
             The chosen Arabic word, or ``None`` when the dialog is cancelled.
         """
         prefill = prefillFor(trigger, self.ui.tbwEditors.activeEditor())
-        panel, keyboardVisible = self.ui.dockKeyboard.detachPanel()
+        panel, dockVisible = self.ui.dockKeyboard.detachPanel()
+        # Always-on shows the dialog's keyboard whatever the dock does; with
+        # it off the dialog starts in the dock's own state, as it always did.
+        keyboardVisible = self.settings.Keyboard.LearnDlgKbdAlwaysOn or dockVisible
         dialog: LearnWordDialog | None = None
         try:
             dialog = LearnWordDialog(
@@ -241,7 +245,7 @@ class MainWindow(QMainWindow):
         finally:
             if dialog is not None:
                 dialog.takeKeyboard()
-            self.ui.dockKeyboard.attachPanel(panel, keyboardVisible)
+            self.ui.dockKeyboard.attachPanel(panel, dockVisible)
 
     # **************************************************************************
     def openPath(self, path: Path | str) -> Document | None:

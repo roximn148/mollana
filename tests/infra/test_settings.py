@@ -14,6 +14,7 @@ from mollana.infra.settings import (
     CONFIG_FILENAME,
     AppearancesConfig,
     EditorConfig,
+    KeyboardConfig,
     LogLevels,
     MainConfig,
     RSettings,
@@ -30,6 +31,7 @@ def test_createdDocumentCarriesEveryField() -> None:
     assert set(tdoc["Main"].keys()) == set(MainConfig.model_fields)
     assert set(tdoc["Appearances"].keys()) == set(AppearancesConfig.model_fields)
     assert set(tdoc["Editor"].keys()) == set(EditorConfig.model_fields)
+    assert set(tdoc["Keyboard"].keys()) == set(KeyboardConfig.model_fields)
     assert "RecentFolders = []" in tdoc.as_string()
     assert "ProjectBaseDirectory" not in tdoc.as_string()
 
@@ -243,6 +245,47 @@ def test_loaderResetsAnInvalidEditorValue(tmp_path: Path) -> None:
 
     assert config["Editor"].LineNumbers is True
     assert config["Editor"].AutoEnveloping is True
+
+
+# ******************************************************************************
+def test_keyboardDefaultsToAlwaysOn() -> None:
+    config = KeyboardConfig()
+    assert config.LearnDlgKbdAlwaysOn is True
+
+
+# ******************************************************************************
+def test_settingsLoadTheKeyboardValues(tmp_path: Path) -> None:
+    source = TomlSource(tomlFile=tmp_path / CONFIG_FILENAME)
+    source.tomlFile.write_text(
+        "[Keyboard]\nLearnDlgKbdAlwaysOn = false\n",
+        encoding="utf-8",
+    )
+    with RSettings.change_config_sources(source):
+        settings = RSettings()
+        assert settings.Keyboard.LearnDlgKbdAlwaysOn is False
+
+
+# ******************************************************************************
+def test_saveWritesTheKeyboardValues(tmp_path: Path) -> None:
+    source = TomlSource(tomlFile=tmp_path / CONFIG_FILENAME)
+    with RSettings.change_config_sources(source):
+        settings = RSettings()
+        settings.Keyboard.LearnDlgKbdAlwaysOn = False
+        settings.save()
+
+    data = tomllib.loads(source.tomlFile.read_text(encoding="utf-8"))
+    assert data["Keyboard"]["LearnDlgKbdAlwaysOn"] is False
+
+
+# ******************************************************************************
+def test_loaderResetsAnInvalidKeyboardValue(tmp_path: Path) -> None:
+    source = TomlSource(tomlFile=tmp_path / CONFIG_FILENAME)
+    source.tomlFile.write_text('[Keyboard]\nLearnDlgKbdAlwaysOn = "big"\n', encoding="utf-8")
+    config: dict = {}
+
+    TomlLoader.populate_config(config, source)
+
+    assert config["Keyboard"].LearnDlgKbdAlwaysOn is True
 
 
 # ******************************************************************************

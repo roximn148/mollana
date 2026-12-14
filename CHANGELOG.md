@@ -13,8 +13,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the tree carries the full path, ready to select and copy.
 - F8 shows or hides the explorer dock; the View menu's File Explorer entry
   carries the shortcut.
+- The Add Word dialog's keyboard can be pinned on: a new `preferences.toml`
+  setting (`[Keyboard] LearnDlgKbdAlwaysOn`, on by default) shows the
+  on-screen keyboard whenever the dialog opens, whatever state the main
+  window's keyboard dock is in; with it off, the dialog follows the dock's
+  visibility as before.
 
 ### Changed
+
+- The Add Word dialog's controls are now centered: the word field and the
+  romanized preview keep their full width but center their text, and the
+  OK/Cancel buttons sit as a centered pair instead of flush right.
 
 - Opening a folder whose session has no files to restore now shows the file
   explorer; a folder with restored files leaves it as you left it.
