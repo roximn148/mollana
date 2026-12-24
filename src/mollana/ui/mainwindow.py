@@ -150,8 +150,7 @@ class MainWindow(QMainWindow):
         self.session.add(document)
         self._record(document)
         editor = self.ui.tbwEditors.bind(document, text)
-        editor.setFontFamily(self._editorTypeface[0])
-        editor.setFontSize(self._editorTypeface[1])
+        editor.setFont(editorFont(*self._editorTypeface))
         editor.setGutterFont(gutterFont(*self._editorTypeface))
         editor.setGutterEnabled(self.ui.actionLineNumbers.isChecked())
         editor.setAutoWrapEnabled(self.ui.actionAutoEnveloping.isChecked())
@@ -193,11 +192,12 @@ class MainWindow(QMainWindow):
         save would overwrite them with only this session's words.
 
         The words are added to a standalone ``Vocabulary`` and installed in
-        one swap (``setLocalDictionary``). Adding them one by one to the
-        live shared vocabulary would rebuild PyRaya's whole lookup index
-        after every word — an already-attached Vocabulary recompiles on
-        each mutation — which made the first file open take seconds for a
-        stored dictionary of a few dozen words.
+        one swap (``setLocalDictionary``): the whole list attaches in a
+        single engine pass and the editor re-highlights once. Installing
+        word by word into the live shared vocabulary used to rebuild the
+        whole lookup index per word; the engine now applies each mutation
+        as a cheap increment, but the one-swap install remains the atomic
+        startup path PyRaya documents.
         """
         if self._dictionaryLoaded:
             return

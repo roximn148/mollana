@@ -18,9 +18,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   on-screen keyboard whenever the dialog opens, whatever state the main
   window's keyboard dock is in; with it off, the dialog follows the dock's
   visibility as before.
+- The editor can now proofread: with spell check on, right-click offers
+  **Proofread word** for the unknown word under the cursor and
+  **Proofread document** for the whole text. The review dialog segments
+  run-together words, suggests corrections one at a time, and can learn a
+  word into the dictionary without leaving the review.
 
 ### Changed
 
+- Learning a word no longer stalls the editor: each learned word applies to
+  the live dictionary as a small increment instead of rebuilding the whole
+  lookup index, so suggestions and spell-check keep up as the dictionary
+  grows.
 - The Add Word dialog's controls are now centered: the word field and the
   romanized preview keep their full width but center their text, and the
   OK/Cancel buttons sit as a centered pair instead of flush right.

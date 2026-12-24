@@ -264,9 +264,9 @@ requires-dist = [
     { name = "confz", specifier = ">=2.1.0" },
     { name = "platformdirs", specifier = ">=4.5.0" },
     { name = "pydantic", specifier = ">=2.12.5" },
-    { name = "pyraya", specifier = ">=0.1.0a17" },
+    { name = "pyraya", specifier = ">=0.1.0a18" },
     { name = "pyside6-essentials", specifier = ">=6.12.0" },
-    { name = "romanalfaz", specifier = ">=0.2.0a1" },
+    { name = "romanalfaz", specifier = ">=0.3.0a4" },
     { name = "strenum", specifier = ">=0.4.15" },
     { name = "tomlkit", specifier = ">=0.13.3" },
 ]
@@ -439,15 +439,15 @@ wheels = [
 
 [[package]]
 name = "pyraya"
-version = "0.1.0a17"
+version = "0.1.0a18"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pyside6-essentials" },
     { name = "romanalfaz" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/96/4c/cc06275647a63c80682a793f135365f91b45f0db2f4e84d6272547e71dec/pyraya-0.1.0a17.tar.gz", hash = "sha256:1e184a089ae6392ca2c45dba12272e8ad4911f7290b8e211849315ca53499625", size = 139194, upload-time = "2026-12-08T02:10:53.428Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/89/2b/6902c5b766dd2bd9fa1e49397687cd574023c2fd759fa23eaef7957696c9/pyraya-0.1.0a18.tar.gz", hash = "sha256:daf638f9beb2c8105718fb163b72005f9a1c1a236f29209ff2f8932a8343a989", size = 188288, upload-time = "2026-12-24T21:43:16.968Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/83/6e/81c6edf154eb6c8858114749a98a937236805e7307d8bd7cf75486a169c4/pyraya-0.1.0a17-py3-none-any.whl", hash = "sha256:7ad4cb60721ad1b1f3d5499ab43b60960843bc158a6efe553b8b683ab3c5e0b2", size = 134985, upload-time = "2026-12-08T02:10:51.708Z" },
+    { url = "https://files.pythonhosted.org/packages/7b/64/d249e5c6f657f4c04c1d41239d3aa91554854661a4790e2a07cf695c66a6/pyraya-0.1.0a18-py3-none-any.whl", hash = "sha256:7f3537c9cdac4c9f52e1262e75cc20704d877deae4155c21cb189eb327dc9448", size = 181045, upload-time = "2026-12-24T21:43:15.721Z" },
 ]
 
 [[package]]
@@ -569,15 +569,15 @@ wheels = [
 
 [[package]]
 name = "romanalfaz"
-version = "0.2.0a1"
+version = "0.3.0a4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "symspellpy", extra = ["editdistpy"] },
     { name = "unicodedataplus" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/d1/55/d9342332ae7d19e35038711423c3b3a5f4b867275606b8de6e1ca45f51d6/romanalfaz-0.2.0a1.tar.gz", hash = "sha256:33702d2b6163a24911da31d43258844a521d9ae154cc3159b749ab894014ec05", size = 80424, upload-time = "2026-11-15T00:52:11.449Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/41/71/e3e5ab03870bb8b5f76fe7fd9de4faef85ad2fcd346d82ccfa6736257433/romanalfaz-0.3.0a4.tar.gz", hash = "sha256:e8cfd0fcbe37281bf6ccee33e67fa8d123b75deb543895c12a7fb8e518c47dce", size = 683780, upload-time = "2026-12-23T10:39:21.968Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/fe/29/230f05c42c834c3533e172c412a33daaea6c302cd15df434d3043beb5dc5/romanalfaz-0.2.0a1-py3-none-any.whl", hash = "sha256:483c65549185f4ce395c4c8580e62dacf5ddce9f950c4a218c5777c9edbe8588", size = 81752, upload-time = "2026-11-15T00:52:10.324Z" },
+    { url = "https://files.pythonhosted.org/packages/67/f6/07e0891c6dcee1fc6bc2290c0bf5f8aed49ffd2967ba38650c4b756d8578/romanalfaz-0.3.0a4-py3-none-any.whl", hash = "sha256:c4411df878c0806ed2d0210ea70617b12d2133e8cc98f352d3d7b127235621be", size = 686219, upload-time = "2026-12-23T10:39:19.86Z" },
 ]
 
 [[package]]

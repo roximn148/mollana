@@ -33,7 +33,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QWidget,
 )
-from romanalfaz import RomanAlfaz
+from romanalfaz.engine import Vocabulary
 
 from mollana.editor.dictionaries import DictionaryStore
 from mollana.editor.session import Session
@@ -729,7 +729,7 @@ def test_startupLoadsTheActiveDictionary(qapp: QApplication, tmp_path: Path) -> 
 def test_startupLoadsTheActiveDictionaryInOneSwap(
     qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A stored dictionary is installed in one rebuild, not one per word."""
+    """A stored dictionary is installed in one swap, not one word at a time."""
     words = {
         "کتاب": 1,
         "کتابچہ": 2,
@@ -750,15 +750,14 @@ def test_startupLoadsTheActiveDictionaryInOneSwap(
     document = tmp_path / "doc.txt"
     document.write_text("کتاب", encoding="utf-8")
 
-    rebuilds = 0
-    original = RomanAlfaz.recompileLookup
+    swaps: list[Vocabulary] = []
+    original = PyRaya.setLocalDictionary
 
-    def spy(self: RomanAlfaz) -> None:
-        nonlocal rebuilds
-        rebuilds += 1
-        original(self)
+    def spy(self: PyRaya, vocabulary: Vocabulary) -> None:
+        swaps.append(vocabulary)
+        original(self, vocabulary)
 
-    monkeypatch.setattr(RomanAlfaz, "recompileLookup", spy)
+    monkeypatch.setattr(PyRaya, "setLocalDictionary", spy)
 
     window = MainWindow(Session(), store, StubSettings())
     window.openPath(document)
@@ -766,7 +765,8 @@ def test_startupLoadsTheActiveDictionaryInOneSwap(
     editor = window.ui.tbwEditors.activeEditor()
     assert editor is not None
     assert editor.localDictionary().counter["کتابچہ"] == 2
-    assert rebuilds <= 4
+    assert len(swaps) == 1  # the whole stored list travels in one install
+    assert set(swaps[0].counter) == set(words)
     window.close()
 
 

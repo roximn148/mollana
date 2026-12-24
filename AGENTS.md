@@ -185,9 +185,10 @@ stored in the dictionary catalogue.
 - A frozen build must ship distribution metadata (`copy_metadata("mollana")` in
   `mollana.spec`), or `ApplicationVersion` falls back to `0.0.0+unknown`. The spec also
   collects `pyraya/qamoos.sym`, which PyRaya loads from beside its module; romanalfaz's
-  bundled `UrduWords5k.sym` is deliberately not shipped — PyRaya always passes qamoos
-  as the starter vocabulary (skipping that fallback), and Mollana never constructs
-  `RomanAlfaz` without vocabularies.
+  bundled baseline — `UrduWords5k.sym` plus its precompiled `DefaultIndex.raif` — is
+  deliberately not shipped: PyRaya constructs `RomanAlfaz` with qamoos as the only
+  vocabulary and `includeBuiltIn=False`, and Mollana never constructs the engine
+  without vocabularies, so the baseline is never read.
 - The frozen app is a PyInstaller **onedir** at `dist/Mollana`; the installer packs that
   tree. Build order is PyInstaller → Inno Setup, because the installer `#include`s
   `build/version.iss`, written by the spec during the freeze.
@@ -230,16 +231,17 @@ stored in the dictionary catalogue.
 - `PyRaya`'s shared `localDictionary()` starts empty in every process. `MainWindow`
   loads the active dictionary into it when the first document opens
   (`_loadActiveDictionary`), installing a standalone `Vocabulary` through
-  `setLocalDictionary` in one swap — adding the words one by one to the live
-  vocabulary would rebuild the lookup index per word and freeze the first open.
+  `setLocalDictionary` in one swap — one engine pass and one re-highlight for
+  the whole list, rather than a mutation per word.
   `flushDictionaries()` writes the completed words
   through `DictionaryStore.write` on close and on the `AutoSaveInterval` timer
   (default 5 minutes). That write merges frequencies, so another instance's words
   survive, and it is skipped when the completed words are unchanged since the last
   save. `Vocabulary.save` is not used: it overwrites the file, which would drop
   every word learned in earlier sessions.
-- `symspellpy` and `unicodedataplus` are **transitive** via `romanalfaz`. Importing them
-  directly from mollana is a smell.
+- `symspellpy`, `editdistpy` (romanalfaz's native edit-distance extension), and
+  `unicodedataplus` are **transitive** via `romanalfaz`. Importing them directly
+  from mollana is a smell.
 - Use **`pyside6-essentials`**, not the `pyside6` metapackage; Mollana needs only
   QtCore/QtGui/QtWidgets.
 - `docs/` still describes the pilot editor (TECkit, twin panes, line numbers). Treat it as
