@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0a3] - 2026-12-28
+
 ### Added
 
 - The explorer dock now names the folder it shows: a read-only field above
