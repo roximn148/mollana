@@ -184,9 +184,10 @@ stored in the dictionary catalogue.
   `[Main]` table is cast to a plain mapping because tomlkit types every lookup as `Item`.
 - A frozen build must ship distribution metadata (`copy_metadata("mollana")` in
   `mollana.spec`), or `ApplicationVersion` falls back to `0.0.0+unknown`. The spec also
-  collects `pyraya/qamoos.sym`, which PyRaya loads from beside its module; romanalfaz's
-  bundled baseline — `UrduWords5k.sym` plus its precompiled `DefaultIndex.raif` — is
-  deliberately not shipped: PyRaya constructs `RomanAlfaz` with qamoos as the only
+  collects `pyraya/qamoos.sym` and its packaged paper textures (`*.jpeg`), which PyRaya
+  loads from beside its module; romanalfaz's bundled baseline — `UrduWords5k.sym` plus its
+  precompiled `DefaultIndex.raif` — is deliberately not shipped: PyRaya constructs `RomanAlfaz`
+  with qamoos as the only
   vocabulary and `includeBuiltIn=False`, and Mollana never constructs the engine
   without vocabularies, so the baseline is never read.
 - The frozen app is a PyInstaller **onedir** at `dist/Mollana`; the installer packs that

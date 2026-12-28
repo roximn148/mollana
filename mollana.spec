@@ -107,7 +107,7 @@ datas = [
         for entry in copy_metadata("mollana")
         if Path(entry[0].replace("\\", "/")).name == "METADATA"
     ),
-    *collect_data_files("pyraya", includes=["*.sym"]),
+    *collect_data_files("pyraya", includes=["*.sym", "*.jpeg"]),
     # romanalfaz's bundled baseline is deliberately not shipped: PyRaya
     # constructs RomanAlfaz with qamoos.sym as the only vocabulary and
     # includeBuiltIn=False, and Mollana never constructs the engine without
