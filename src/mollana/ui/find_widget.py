@@ -54,7 +54,7 @@ WIDEST_COUNT: str = "9999/9999"
 """The widest count text, sizing the count label's pinned width."""
 
 _LoclTag = QFont.Tag.fromString("locl")
-"""The 'locl' feature PyRaya pins on its typeface; see the font note below."""
+"""The 'locl' feature the app clears to stay on the interface font's shaping."""
 
 
 # ******************************************************************************
@@ -136,10 +136,10 @@ class FindWidget(QWidget):
             button.setSizePolicy(policy)
 
         # The line edits keep the editor's typeface by inheritance; the rest
-        # of the bar takes the application's interface font. PyRaya's typeface
-        # pins the 'locl' OpenType feature, and Qt resolves feature settings
-        # into child fonts that leave them unset — so the feature is pinned
-        # off here, keeping the controls on the application font's shaping.
+        # of the bar takes the application's interface font. Qt resolves
+        # feature settings into child fonts that leave them unset — so the
+        # 'locl' OpenType feature is pinned off here, keeping the controls on
+        # the application font's shaping.
         appFont = QApplication.font()
         appFont.setFeature(_LoclTag, False)
         for widget in (

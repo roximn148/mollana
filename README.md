@@ -46,14 +46,15 @@ Features
 ### Urdu-first editing
 
 * Type in Roman letters and read in Urdu. As you type, Mollana shows the word you meant; press a space, a period, or any key that ends a word and it lands on the page.
-* Urdu text as it appears in print: paragraphs flow right to left in a Nastaliq/Naskh typeface with localized Urdu letter forms, under the Urdu (Pakistan) locale.
+* Urdu text as it appears in print: paragraphs flow right to left in a Nastaliq/Naskh typeface under the Urdu (Pakistan) locale.
 * Find and replace with match counts, case and whole-word matching, find next and previous (F3 / Shift+F3), and a replace row (Ctrl+H) with Replace and Replace All.
 * Auto Enveloping wraps a selection in matching quotes, brackets or guillemets as you type the opening one.
-* Optional line numbers in Eastern Arabic digits, and word wrap.
+* Optional line numbers in Eastern Arabic digits set in the editor's typeface, and word wrap.
 
 ### Writing aids
 
 * Misspelled words are underlined against a built-in Urdu dictionary. Learn any word Mollana does not know into a named user dictionary; learned words are saved automatically as you work and survive restarts.
+* Proofread a word or the whole document from the right-click menu or the Format menu and toolbar: the review dialog walks the flagged words one at a time, splits run-together words, suggests corrections, and can learn a word without leaving the review.
 * Assist Mode (F6) shows roman hints under the word being edited.
 * A dockable on-screen Urdu alphabet keyboard (F2) types into whichever field or editor has the caret, including the find bar and the Add Word dialog.
 * The right-click menu acts on the word you clicked.
@@ -61,15 +62,15 @@ Features
 ### Files and workspaces
 
 * Open several files at once in tabs, with a file explorer that docks on either edge and toggles with F8; a read-only field above the tree shows the active folder's full path, ready to copy.
-* Open a folder and Mollana remembers your workspace: the open files, their tab order, the active tab and the caret position. Closing and reopening the folder puts you back where you left off.
+* Open a folder and Mollana remembers your workspace: the open files, their tab order, the active tab and the caret position. Closing and reopening the folder puts you back where you left off; a folder with no saved tabs opens with the explorer showing.
 * Unsaved drafts survive a crash — they are kept in the folder's private `.mollana` folder until you save them under a real name.
 * Recent-files and recent-folders lists, and a one-time warning when a folder is read-only and the session cannot be saved.
 
 ### Appearance and preferences
 
 * Light, Dark and HighContrast themes colour the whole window — menus, toolbars, editor, keyboard and tooltips — with vector icons tinted to match.
-* Edit and Format toolbars mirror their menus, and status-bar indicators show and toggle spell checking and Assist Mode.
-* Set the editor's font family and size in `preferences.toml`.
+* Edit and Format toolbars mirror the common menu actions, with the Format toolbar also carrying Line Numbers and Proofread; status-bar indicators show and toggle spell checking and Assist Mode.
+* A Preferences dialog (File > Preferences, Ctrl+,) sets the theme, editor typeface and size, line numbers, region highlight, editor style, auto enveloping, log level, and the Add Word dialog's keyboard; the choices save to `preferences.toml` and apply live.
 
 ### Installation
 

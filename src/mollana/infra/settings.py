@@ -50,6 +50,19 @@ class Themes(StrEnum):
 
 
 # ******************************************************************************
+class EditorStyles(StrEnum):
+    """Editor style options, persisted in the ``[Editor]`` table.
+
+    A mirror of PyRaya's ``EditorStyle``, which the settings layer must not
+    import (infra stays Qt-free); the UI reaches PyRaya's enum by member name.
+    Both are closed sets fixed at PyRaya design time.
+    """
+
+    Plain = auto()
+    Notebook = auto()
+
+
+# ******************************************************************************
 class MainConfig(BaseModel):
     """Main configuration options."""
 
@@ -115,6 +128,14 @@ class EditorConfig(BaseModel):
             "Envelope a selection by typing its surrounding character "
             "(a quote, bracket, or guillemet). Default is true"
         ),
+    )
+    RegionWash: bool = Field(
+        default=True,
+        description="Show the region highlight in the editor. Default is true",
+    )
+    Style: EditorStyles = Field(
+        default=EditorStyles.Plain,
+        description=f"Editor style ({'|'.join(EditorStyles)}). Default is Plain",
     )
 
 

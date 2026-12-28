@@ -24,6 +24,7 @@ from mollana.editor.folder import (
     Folder,
 )
 from mollana.editor.session import Session
+from mollana.infra.settings import EditorStyles
 from mollana.ui.mainwindow import MainWindow
 
 
@@ -56,6 +57,8 @@ class StubEditor:
 
     LineNumbers: bool = True
     AutoEnveloping: bool = True
+    RegionWash: bool = True
+    Style: EditorStyles = EditorStyles.Plain
 
 
 # ******************************************************************************

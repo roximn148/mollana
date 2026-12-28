@@ -20,9 +20,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   visibility as before.
 - The editor can now proofread: with spell check on, right-click offers
   **Proofread word** for the unknown word under the cursor and
-  **Proofread document** for the whole text. The review dialog segments
-  run-together words, suggests corrections one at a time, and can learn a
-  word into the dictionary without leaving the review.
+  **Proofread document** for the whole text, and the Format menu and toolbar
+  carry **Proofread**, disabled while there are no errors. The review dialog
+  walks the unknown words one at a time, segments run-together words,
+  suggests corrections, and can learn a word into the dictionary without
+  leaving the review.
+- A Preferences dialog (File > Preferences, Ctrl+,) gathers the settings in
+  one place: theme, editor typeface and size, line-number gutter, region
+  highlight, editor style, auto enveloping, log level, and the Add Word
+  dialog's keyboard. OK saves the choices and applies them immediately,
+  without a restart.
+- Two new editor preferences in `preferences.toml`: `[Editor] RegionWash`
+  shows or hides the region highlight, and `[Editor] Style` chooses between
+  Plain and Notebook editing.
+- The Format toolbar now also carries **Line Numbers** next to the Format
+  actions.
 
 ### Changed
 
@@ -33,15 +45,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Add Word dialog's controls are now centered: the word field and the
   romanized preview keep their full width but center their text, and the
   OK/Cancel buttons sit as a centered pair instead of flush right.
-
 - Opening a folder whose session has no files to restore now shows the file
   explorer; a folder with restored files leaves it as you left it.
 - The line-number gutter's digits now follow the editor's typeface from
   `preferences.toml`, instead of the fixed Noto Naskh Arabic.
 - The recommended editor typeface is now Jalebi Mono instead of Kawkab Mono:
   when `FontFamily` is empty in `preferences.toml`, automatic resolution picks
-  Jalebi Mono if it is installed, and Kawkab Mono is the fallback when it is
-  not.
+  Jalebi Mono if it is installed, then Kawkab Mono and the rest of the
+  preferred list when it is not.
 - The editor no longer applies its localized letter forms (the 'locl' OpenType
   feature) to the typeface, undoing the 0.2.0a2 change that paired the font's
   Urdu forms with the Urdu locale.

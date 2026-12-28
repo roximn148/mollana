@@ -37,6 +37,7 @@ from romanalfaz.engine import Vocabulary
 
 from mollana.editor.dictionaries import DictionaryStore
 from mollana.editor.session import Session
+from mollana.infra.settings import EditorStyles, Themes
 from mollana.ui.editor_pane import EditorPane
 from mollana.ui.explorer import FileExplorer
 from mollana.ui.fonts import resolveTypeface
@@ -53,6 +54,7 @@ class StubMain:
     """The subset of ``MainConfig`` the window reads."""
 
     LogLevel: str = "DEBUG"
+    Theme: Themes = Themes.Light
     RecentFiles: list[Path] = field(default_factory=list)
     RecentFolders: list[Path] = field(default_factory=list)
     RecentMaxCount: int = 10
@@ -76,6 +78,8 @@ class StubEditor:
 
     LineNumbers: bool = True
     AutoEnveloping: bool = True
+    RegionWash: bool = True
+    Style: EditorStyles = EditorStyles.Plain
 
 
 # ******************************************************************************
@@ -206,6 +210,7 @@ EXPECTED_ACTIONS: dict[str, tuple[str, str, bool, bool]] = {
     "actionCloseFolder": ("Close F&older", "", False, False),
     "actionSave": ("&Save", "Ctrl+S", False, False),
     "actionSaveAs": ("Save &As", "Ctrl+Shift+S", False, False),
+    "actionPreferences": ("&Preferences", "Ctrl+,", False, False),
     "actionQuit": ("&Quit", "Ctrl+Q", False, False),
     "actionUndo": ("&Undo", "Ctrl+Z", False, False),
     "actionRedo": ("&Redo", "Ctrl+Shift+Z", False, False),
@@ -222,6 +227,7 @@ EXPECTED_ACTIONS: dict[str, tuple[str, str, bool, bool]] = {
     "actionAssistMode": ("&Assist Mode", "F6", True, True),
     "actionLineNumbers": ("Line &Numbers", "", True, True),
     "actionAutoEnveloping": ("Auto &Enveloping", "", True, True),
+    "actionProofread": ("&Proofread", "", False, False),
     "actionAbout": ("&About", "F1", False, False),
     "actionUrduKeyboard": ("Urdu Keyboard", "F2", True, False),
 }
@@ -233,12 +239,14 @@ EXPECTED_TOOLTIPS: dict[str, str] = {
     "actionCloseFolder": "Close the folder and keep its session for next time",
     "actionSave": "Save the active document",
     "actionSaveAs": "Save the active document under another path",
+    "actionPreferences": "Change the application's settings",
     "actionSpellChecker": "Underline words the dictionary does not know",
     "actionAssistMode": "Show roman hints under the word being edited",
     "actionFindNext": "Find the next match",
     "actionFindPrev": "Find the previous match",
     "actionLineNumbers": "Show the line-number gutter in every editor",
     "actionAutoEnveloping": "Envelope a selection by typing its surrounding character",
+    "actionProofread": "Review the words the spell check flags",
 }
 
 ICON_NAMES: dict[str, str] = {
@@ -248,6 +256,7 @@ ICON_NAMES: dict[str, str] = {
     "actionCloseFolder": "close-tab",
     "actionSave": "save-file",
     "actionSaveAs": "save-file-as",
+    "actionPreferences": "preferences",
     "actionQuit": "quit",
     "actionUndo": "undo",
     "actionRedo": "redo",
@@ -266,6 +275,7 @@ ICON_NAMES: dict[str, str] = {
     "actionAssistMode": "assist",
     "actionLineNumbers": "line-numbers",
     "actionAutoEnveloping": "enveloping",
+    "actionProofread": "proofread",
     "actionAbout": "about",
 }
 
@@ -295,11 +305,13 @@ from PySide6.QtWidgets import QApplication
 from mollana.editor.dictionaries import DictionaryStore
 from mollana.editor.folder import MANIFEST_DIRNAME, MANIFEST_FILENAME
 from mollana.editor.session import Session
+from mollana.infra.settings import EditorStyles, Themes
 from mollana.ui.mainwindow import MainWindow
 
 
 class StubMain:
     LogLevel = "DEBUG"
+    Theme = Themes.Light
     RecentFiles = []
     RecentFolders = []
     RecentMaxCount = 10
@@ -315,6 +327,8 @@ class StubAppearances:
 class StubEditor:
     LineNumbers = True
     AutoEnveloping = True
+    RegionWash = True
+    Style = EditorStyles.Plain
 
 
 class StubSettings:
@@ -509,6 +523,7 @@ def test_menusAndToolbarKeepTheirContract(qapp: QApplication, tmp_path: Path) ->
         "actionSave",
         "actionSaveAs",
         "-",
+        "actionPreferences",
         "actionQuit",
     ]
     assert _menuEntries(window.ui.menuEdit) == [
@@ -537,6 +552,7 @@ def test_menusAndToolbarKeepTheirContract(qapp: QApplication, tmp_path: Path) ->
         "actionSpellChecker",
         "actionAssistMode",
         "actionAutoEnveloping",
+        "actionProofread",
     ]
     assert _menuEntries(window.ui.menuHelp) == ["actionAbout"]
     assert window.ui.menuFile.actions()[-1] is window.ui.actionQuit
@@ -564,6 +580,8 @@ def test_menusAndToolbarKeepTheirContract(qapp: QApplication, tmp_path: Path) ->
         "actionSpellChecker",
         "actionAssistMode",
         "actionAutoEnveloping",
+        "actionLineNumbers",
+        "actionProofread",
     ]
 
     for toolbar in (window.ui.mainToolBar, window.ui.editToolBar, window.ui.formatToolBar):
@@ -1548,4 +1566,41 @@ def test_findNextAndPrevActionsNavigate(qapp: QApplication, tmp_path: Path) -> N
 
     window.ui.actionFindPrev.trigger()  # wraps back to the last match
     assert editor.textCursor().selectionStart() == 8
+    window.close()
+
+
+# ******************************************************************************
+def test_proofreadActionFollowsTheActiveEditorsErrors(
+    qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Proofread rests disabled until the active editor reports errors, then
+    drives the widget's public proofread slot; a background tab never arms it."""
+    calls: list[int] = []
+    monkeypatch.setattr(PyRaya, "proofreadDocument", lambda self: calls.append(1))
+    window = _window(tmp_path)
+    action = window.ui.actionProofread
+    assert not action.isEnabled()
+
+    window.onNew()
+    first = window.ui.tbwEditors.activeEditor()
+    assert first is not None
+    assert not action.isEnabled()
+
+    window.onNew()
+    second = window.ui.tbwEditors.activeEditor()
+    assert second is not None
+    first.hasErrorsChanged.emit(True)  # the background tab stays out of the loop
+    assert not action.isEnabled()
+
+    second.hasErrorsChanged.emit(True)
+    assert action.isEnabled()
+    action.trigger()
+    assert calls == [1]
+
+    second.hasErrorsChanged.emit(False)
+    assert not action.isEnabled()
+
+    window.onTabCloseRequested(0)
+    window.onTabCloseRequested(0)
+    assert not action.isEnabled()
     window.close()

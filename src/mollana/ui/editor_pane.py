@@ -12,12 +12,13 @@ what keeps :mod:`mollana.editor` free of Qt.
 """
 
 # ******************************************************************************
-from pyraya import PyRaya
+from pyraya import EditorStyle, PyRaya
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QPlainTextEdit, QTabWidget
 
 from mollana.editor.document import Document
 from mollana.ui.find_widget import FindWidget
+from mollana.ui.fonts import editorFont, gutterFont
 
 # ******************************************************************************
 DOCUMENT_ID_PROPERTY: str = "documentId"
@@ -153,6 +154,25 @@ class EditorPane(QTabWidget):
         """Switch selection enveloping on every open editor."""
         for editor in self.editors():
             editor.setAutoWrapEnabled(enabled)
+
+    # **************************************************************************
+    def applyTypeface(self, family: str, size: float) -> None:
+        """Apply the resolved typeface to every open editor and its gutter."""
+        for editor in self.editors():
+            editor.setFont(editorFont(family, size))
+            editor.setGutterFont(gutterFont(family, size))
+
+    # **************************************************************************
+    def setRegionWashEnabled(self, enabled: bool) -> None:
+        """Switch the region highlight on every open editor."""
+        for editor in self.editors():
+            editor.setRegionWashEnabled(enabled)
+
+    # **************************************************************************
+    def setEditorStyle(self, style: EditorStyle) -> None:
+        """Apply the editor style to every open editor."""
+        for editor in self.editors():
+            editor.setEditorStyle(style)
 
 
 # ******************************************************************************

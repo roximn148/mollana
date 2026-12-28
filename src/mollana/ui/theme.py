@@ -74,6 +74,8 @@ ICON_CATALOGUE: dict[str, str] = {
     "replace": "magnifying-glass-plus",
     "find-prev": "caret-up",
     "find-next": "caret-down",
+    "preferences": "gear",
+    "proofread": "highlighter",
 }
 
 # Primitives that Phosphor leaves without a fill attribute: the regular weight

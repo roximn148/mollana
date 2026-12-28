@@ -14,10 +14,18 @@ class translates user intent into calls on those two and reports back.
 # ******************************************************************************
 import os
 from pathlib import Path
+from typing import cast
 
-from pyraya import PyRaya
+from pyraya import EditorStyle, PyRaya
 from PySide6.QtCore import QTimer
-from PySide6.QtWidgets import QDialog, QFileDialog, QMainWindow, QMenu, QMessageBox
+from PySide6.QtWidgets import (
+    QApplication,
+    QDialog,
+    QFileDialog,
+    QMainWindow,
+    QMenu,
+    QMessageBox,
+)
 from romanalfaz.engine import Vocabulary
 
 from mollana.editor.dictionaries import DictionaryStore
@@ -31,7 +39,8 @@ from mollana.infra.settings import RSettings
 from mollana.ui.fonts import editorFont, gutterFont, resolveTypeface
 from mollana.ui.learn_dialog import LearnWordDialog, prefillFor
 from mollana.ui.mainwindowui import MainWindowUi, servicePixmap
-from mollana.ui.theme import icon
+from mollana.ui.preferences_dialog import PreferencesDialog
+from mollana.ui.theme import applyTheme, icon
 
 # ******************************************************************************
 FILE_FILTER: str = "Text files (*.txt *.md *.tex *.csv *.json *.toml);;All files (*)"
@@ -114,6 +123,7 @@ class MainWindow(QMainWindow):
         ui.actionCloseFolder.triggered.connect(self.onCloseFolder)
         ui.actionSave.triggered.connect(self.onSave)
         ui.actionSaveAs.triggered.connect(self.onSaveAs)
+        ui.actionPreferences.triggered.connect(self._openPreferences)
         ui.actionQuit.triggered.connect(self.close)
         ui.actionAbout.triggered.connect(self.onAbout)
 
@@ -133,6 +143,7 @@ class MainWindow(QMainWindow):
         ui.actionAssistMode.toggled.connect(self.onAssistMode)
         ui.actionLineNumbers.toggled.connect(self.onLineNumbers)
         ui.actionAutoEnveloping.toggled.connect(self.onAutoEnveloping)
+        ui.actionProofread.triggered.connect(self.onProofread)
 
         ui.lblSpellCheck.clicked.connect(self.onSpellCheckClicked)
         ui.lblAssist.clicked.connect(self.onAssistModeClicked)
@@ -154,6 +165,8 @@ class MainWindow(QMainWindow):
         editor.setGutterFont(gutterFont(*self._editorTypeface))
         editor.setGutterEnabled(self.ui.actionLineNumbers.isChecked())
         editor.setAutoWrapEnabled(self.ui.actionAutoEnveloping.isChecked())
+        editor.setRegionWashEnabled(self.settings.Editor.RegionWash)
+        editor.setEditorStyle(EditorStyle[self.settings.Editor.Style.name])
         editor.setAddWordHandler(self.openLearnDialog)
         self._loadActiveDictionary(editor)
         editor.setSpellCheckEnabled(self.ui.actionSpellChecker.isChecked())
@@ -163,6 +176,11 @@ class MainWindow(QMainWindow):
         )
         editor.spellCheckChanged.connect(self.refreshEditorStatus)
         editor.assistModeChanged.connect(self.refreshEditorStatus)
+        editor.hasErrorsChanged.connect(
+            lambda hasErrors, documentId=document.id: self._onEditorErrorsChanged(
+                documentId, hasErrors
+            )
+        )
         self.selectDocument(document)
         self._updateTitle()
         return document
@@ -415,6 +433,7 @@ class MainWindow(QMainWindow):
             self._capturePosition(incoming)
             if not (self._restoring or self._closing):
                 self._saveFolder()
+        self._refreshProofreadAction()
         self._updateTitle()
 
     # **************************************************************************
@@ -685,6 +704,7 @@ class MainWindow(QMainWindow):
         self.session.close(document.id)
         if self._activeDocumentId == document.id:
             self._activeDocumentId = None
+        self._refreshProofreadAction()
         self._updateTitle()
 
     # **************************************************************************
@@ -860,6 +880,26 @@ class MainWindow(QMainWindow):
         self.ui.actionAssistMode.toggle()
 
     # **************************************************************************
+    def onProofread(self) -> None:
+        """Run the active editor's document proofread."""
+        editor = self.ui.tbwEditors.activeEditor()
+        if editor is not None:
+            editor.proofreadDocument()
+
+    # **************************************************************************
+    def _onEditorErrorsChanged(self, documentId: str, hasErrors: bool) -> None:
+        """Follow the active editor's error latch for the Proofread action."""
+        index = self.ui.tbwEditors.currentIndex()
+        if self.ui.tbwEditors.documentIdAt(index) == documentId:
+            self.ui.actionProofread.setEnabled(hasErrors)
+
+    # **************************************************************************
+    def _refreshProofreadAction(self) -> None:
+        """Enable Proofread only while the active editor reports errors."""
+        editor = self.ui.tbwEditors.activeEditor()
+        self.ui.actionProofread.setEnabled(editor is not None and cast(bool, editor.hasErrors))
+
+    # **************************************************************************
     def _callEditor(self, method: str) -> None:
         """Call ``method`` on the active editor, if there is one."""
         editor = self.ui.tbwEditors.activeEditor()
@@ -872,6 +912,47 @@ class MainWindow(QMainWindow):
         widget = self.ui.tbwEditors.activeFindWidget()
         if widget is not None:
             getattr(widget, method)()
+
+    # **************************************************************************
+    # Preferences
+    # **************************************************************************
+    def _openPreferences(self) -> None:
+        """Open the preferences dialog and apply what it settles."""
+        dialog = PreferencesDialog(self.settings, self)
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            self._applyPreferences()
+
+    # **************************************************************************
+    def _applyPreferences(self) -> None:
+        """Apply the settled preferences to the running window.
+
+        The theme repaints, the editor re-fonts, the editor switches follow,
+        and the log level settles live.
+        """
+        application = QApplication.instance()
+        if isinstance(application, QApplication):
+            applyTheme(application, self.settings.Main.Theme)
+        self._editorTypeface = resolveTypeface(self.settings.Appearances)
+        self.ui.tbwEditors.applyTypeface(*self._editorTypeface)
+        # The line-number and auto-enveloping preferences apply live: settling
+        # them through the dialog flips the action, whose toggle drives the
+        # editors and persists the change.
+        self.ui.actionLineNumbers.setChecked(self.settings.Editor.LineNumbers)
+        self.ui.actionAutoEnveloping.setChecked(self.settings.Editor.AutoEnveloping)
+        self._applyEditorPreferences()
+        getLogger().setLevel(self.settings.Main.LogLevel)
+
+    # **************************************************************************
+    def _applyEditorPreferences(self) -> None:
+        """Apply the view-only editor switches to every open editor.
+
+        The region wash and the editor style are view-only PyRaya switches —
+        no undo step, no modified flag — so the editing flows never see them.
+        The style enum is mirrored in the settings (infra stays Qt-free);
+        PyRaya's own enum is reached by member name.
+        """
+        self.ui.tbwEditors.setRegionWashEnabled(self.settings.Editor.RegionWash)
+        self.ui.tbwEditors.setEditorStyle(EditorStyle[self.settings.Editor.Style.name])
 
     # **************************************************************************
     # Chrome

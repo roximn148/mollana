@@ -54,6 +54,7 @@ src/mollana/
     ├── fonts.py            # the editor typeface, resolved once from PyRaya
     ├── keyboard.py         # UrduKeyboardPanel + UrduKeyboardDock — one keyboard, typed into the focused widget
     ├── learn_dialog.py     # LearnWordDialog — Add Word entry borrowing the dock's keyboard
+    ├── preferences_dialog.py # PreferencesDialog — every setting seeded, written back, saved
     ├── theme.py            # palette application, icon catalogue, and tinting engine
     └── resources/images/   # Phosphor SVG icons, the brand PNG, and the installer .ico
 tests/                      # pytest; conftest sets QT_QPA_PLATFORM=offscreen

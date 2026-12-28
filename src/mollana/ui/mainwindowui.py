@@ -196,6 +196,14 @@ class MainWindowUi:
             shortcut="Ctrl+Shift+S",
             tooltip="Save the active document under another path",
         )
+        self.actionPreferences = _makeAction(
+            window,
+            "actionPreferences",
+            "&Preferences",
+            iconName="preferences",
+            shortcut="Ctrl+,",
+            tooltip="Change the application's settings",
+        )
         self.actionQuit = _makeAction(
             window,
             "actionQuit",
@@ -323,6 +331,14 @@ class MainWindowUi:
             checkable=True,
             checked=True,
         )
+        self.actionProofread = _makeAction(
+            window,
+            "actionProofread",
+            "&Proofread",
+            iconName="proofread",
+            tooltip="Review the words the spell check flags",
+        )
+        self.actionProofread.setEnabled(False)
         self.actionAbout = _makeAction(
             window,
             "actionAbout",
@@ -406,6 +422,7 @@ class MainWindowUi:
         self.menuFile.addAction(self.actionSave)
         self.menuFile.addAction(self.actionSaveAs)
         self.menuFile.addSeparator()
+        self.menuFile.addAction(self.actionPreferences)
         self.menuFile.addAction(self.actionQuit)
 
         self.menuEdit.addAction(self.actionUndo)
@@ -426,6 +443,7 @@ class MainWindowUi:
         self.menuFormat.addAction(self.actionSpellChecker)
         self.menuFormat.addAction(self.actionAssistMode)
         self.menuFormat.addAction(self.actionAutoEnveloping)
+        self.menuFormat.addAction(self.actionProofread)
         self.menuHelp.addAction(self.actionAbout)
 
     # **************************************************************************
@@ -451,6 +469,8 @@ class MainWindowUi:
         self.formatToolBar.addAction(self.actionSpellChecker)
         self.formatToolBar.addAction(self.actionAssistMode)
         self.formatToolBar.addAction(self.actionAutoEnveloping)
+        self.formatToolBar.addAction(self.actionLineNumbers)
+        self.formatToolBar.addAction(self.actionProofread)
 
     # **************************************************************************
     def _buildStatusBar(self, window: QMainWindow) -> None:
