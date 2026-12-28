@@ -27,6 +27,7 @@ EDITOR_FONT_FAMILIES: tuple[str, ...] = PyRayaFonts
 EDITOR_FONT_SIZE: float = DefaultFontSize
 """PyRaya's default point size."""
 
+
 # ******************************************************************************
 def _firstInstalled(available: set[str]) -> str:
     """The first preferred family installed here; PyRaya's own fallback rule."""
