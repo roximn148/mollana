@@ -114,7 +114,7 @@ class PreferencesDialog(QDialog):
         settings = self._settings
         self._theme.setCurrentText(settings.Main.Theme.value)
 
-        family, size = resolveTypeface(settings.Appearances)
+        family, size = resolveTypeface(settings.Editor)
         if self._fontFamily.findText(family) < 0:
             self._fontFamily.insertItem(0, family)
         self._fontFamily.setCurrentText(family)
@@ -134,8 +134,8 @@ class PreferencesDialog(QDialog):
         settings = self._settings
         settings.Main.Theme = Themes(self._theme.currentText())
         settings.Main.LogLevel = LogLevels(self._logLevel.currentText())
-        settings.Appearances.FontFamily = self._fontFamily.currentText()
-        settings.Appearances.FontSize = float(self._fontSize.value())
+        settings.Editor.FontFamily = self._fontFamily.currentText()
+        settings.Editor.FontSize = float(self._fontSize.value())
         settings.Editor.LineNumbers = self._lineNumbers.isChecked()
         settings.Editor.RegionWash = self._regionWash.isChecked()
         settings.Editor.Style = EditorStyles(self._editorStyle.currentText())

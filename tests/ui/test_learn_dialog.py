@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (
     QSizePolicy,
 )
 
-from mollana.infra.settings import AppearancesConfig
+from mollana.infra.settings import EditorConfig
 from mollana.ui.fonts import editorFont, resolveTypeface
 from mollana.ui.keyboard import METRICS, Density, UrduKeyboardPanel
 from mollana.ui.learn_dialog import LearnWordDialog, prefillFor
@@ -37,7 +37,7 @@ def _dialog(
     """A dialog borrowing a standalone panel, as the window hands it one."""
     panel = UrduKeyboardPanel()
     if font is None:
-        font = editorFont(*resolveTypeface(AppearancesConfig()))
+        font = editorFont(*resolveTypeface(EditorConfig()))
     return LearnWordDialog(
         font,
         prefill=prefill,
@@ -60,7 +60,7 @@ def _okButton(dialog: LearnWordDialog) -> QAbstractButton:
 # ******************************************************************************
 def test_dialogTypefaceMatchesTheEditor(qapp: QApplication) -> None:
     """The word field and the roman preview use the window's editor typeface."""
-    expected = editorFont(*resolveTypeface(AppearancesConfig()))
+    expected = editorFont(*resolveTypeface(EditorConfig()))
     dialog, _panel = _dialog("سلام", font=expected)
     field = dialog.findChild(QLineEdit)
     preview = dialog.findChild(QLabel)

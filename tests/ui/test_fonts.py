@@ -12,7 +12,7 @@ from pyraya import DefaultFontSize, PyRayaFonts
 from PySide6.QtGui import QFontDatabase
 from PySide6.QtWidgets import QApplication
 
-from mollana.infra.settings import AppearancesConfig
+from mollana.infra.settings import EditorConfig
 from mollana.ui.fonts import (
     EDITOR_FONT_FAMILIES,
     EDITOR_FONT_SIZE,
@@ -32,7 +32,7 @@ def test_recommendedStackIsPyRaya(qapp: QApplication) -> None:
 # ******************************************************************************
 def test_emptyFamilyIsAutomatic(qapp: QApplication) -> None:
     """An empty family resolves to a family from PyRaya's preferred stack."""
-    family, size = resolveTypeface(AppearancesConfig())
+    family, size = resolveTypeface(EditorConfig())
     assert family in PyRayaFonts
     assert size == DefaultFontSize
 
@@ -40,7 +40,7 @@ def test_emptyFamilyIsAutomatic(qapp: QApplication) -> None:
 # ******************************************************************************
 def test_missingFamilyFallsBackToRecommended(qapp: QApplication) -> None:
     """A family that is not installed falls back to the preferred stack."""
-    family, _ = resolveTypeface(AppearancesConfig(FontFamily="A Font That Is Not Installed"))
+    family, _ = resolveTypeface(EditorConfig(FontFamily="A Font That Is Not Installed"))
     assert family in PyRayaFonts
 
 
@@ -48,28 +48,28 @@ def test_missingFamilyFallsBackToRecommended(qapp: QApplication) -> None:
 def test_installedFamilyIsKept(qapp: QApplication, monkeypatch: pytest.MonkeyPatch) -> None:
     """An installed family is used as-is, even outside the preferred stack."""
     monkeypatch.setattr(QFontDatabase, "families", lambda: ["A Real Font", "B Real Font"])
-    family, _ = resolveTypeface(AppearancesConfig(FontFamily="A Real Font"))
+    family, _ = resolveTypeface(EditorConfig(FontFamily="A Real Font"))
     assert family == "A Real Font"
 
 
 # ******************************************************************************
 def test_zeroSizeIsAutomatic(qapp: QApplication) -> None:
     """A size of zero resolves to PyRaya's default point size."""
-    _, size = resolveTypeface(AppearancesConfig(FontSize=0.0))
+    _, size = resolveTypeface(EditorConfig(FontSize=0.0))
     assert size == DefaultFontSize
 
 
 # ******************************************************************************
 def test_positiveSizeIsKept(qapp: QApplication) -> None:
     """A positive size is used as-is."""
-    _, size = resolveTypeface(AppearancesConfig(FontSize=20.0))
+    _, size = resolveTypeface(EditorConfig(FontSize=20.0))
     assert size == 20.0
 
 
 # ******************************************************************************
 def test_editorFontMatchesTheResolution(qapp: QApplication) -> None:
     """The dialog font carries the resolved family and size with a fallback."""
-    family, size = resolveTypeface(AppearancesConfig())
+    family, size = resolveTypeface(EditorConfig())
     font = editorFont(family, size)
     assert font.families()[0] == family
     assert font.pointSizeF() == size
@@ -78,7 +78,7 @@ def test_editorFontMatchesTheResolution(qapp: QApplication) -> None:
 # ******************************************************************************
 def test_gutterFontCarriesTheEditorTypeface(qapp: QApplication) -> None:
     """The gutter font carries the editor's resolved family and size."""
-    family, size = resolveTypeface(AppearancesConfig())
+    family, size = resolveTypeface(EditorConfig())
     font = gutterFont(family, size)
     assert font.families()[0] == family
     assert font.pointSizeF() == size

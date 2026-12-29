@@ -70,7 +70,7 @@ class MainWindow(QMainWindow):
         self.store = store
         self.settings = settings
         self.log = getLogger("ui")
-        self._editorTypeface = resolveTypeface(self.settings.Appearances)
+        self._editorTypeface = resolveTypeface(self.settings.Editor)
         self.log.debug(
             f"Editor typeface: {self._editorTypeface[0]!r} at {self._editorTypeface[1]}pt"
         )
@@ -932,7 +932,7 @@ class MainWindow(QMainWindow):
         application = QApplication.instance()
         if isinstance(application, QApplication):
             applyTheme(application, self.settings.Main.Theme)
-        self._editorTypeface = resolveTypeface(self.settings.Appearances)
+        self._editorTypeface = resolveTypeface(self.settings.Editor)
         self.ui.tbwEditors.applyTypeface(*self._editorTypeface)
         # The line-number and auto-enveloping preferences apply live: settling
         # them through the dialog flips the action, whose toggle drives the

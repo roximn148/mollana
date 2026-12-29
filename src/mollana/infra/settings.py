@@ -98,26 +98,20 @@ class MainConfig(BaseModel):
 
 
 # ******************************************************************************
-class AppearancesConfig(BaseModel):
-    """Editor appearance options, persisted in the ``[Appearances]`` table."""
+class EditorConfig(BaseModel):
+    """Editor options, persisted in the ``[Editor]`` table."""
 
     FontFamily: str = Field(
         default="",
         description=(
             "Editor typeface family; empty for the recommended font "
-            "(Baloo Bhaijaan 2, then the Naskh and Nastaliq Noto families)"
+            "(the first installed of PyRaya's preferred stack, led by Jalebi Mono)"
         ),
     )
     FontSize: float = Field(
         default=0.0,
         description="Editor point size; zero for the recommended size (14 pt)",
     )
-
-
-# ******************************************************************************
-class EditorConfig(BaseModel):
-    """Editor behaviour options, persisted in the ``[Editor]`` table."""
-
     LineNumbers: bool = Field(
         default=True,
         description="Show the line-number gutter in every editor. Default is true",
@@ -169,17 +163,6 @@ def _defaultMainTable() -> Table:
 
 
 # ******************************************************************************
-def _defaultAppearancesTable() -> Table:
-    """Build an ``[Appearances]`` table holding every field's commented default."""
-    appearances = tomlkit.table()
-    for fieldName, fieldInfo in AppearancesConfig.model_fields.items():
-        appearances.add(tomlkit.comment(fieldInfo.description or ""))
-        appearances.add(fieldName, fieldInfo.get_default(call_default_factory=True))
-        appearances.add(tomlkit.nl())
-    return appearances
-
-
-# ******************************************************************************
 def _defaultEditorTable() -> Table:
     """Build an ``[Editor]`` table holding every field's commented default."""
     editor = tomlkit.table()
@@ -212,7 +195,6 @@ def _createConfigToml() -> tomlkit.TOMLDocument:
     tdoc.add(tomlkit.comment(f"Application version: {Rx.ApplicationVersion!s}"))
     tdoc.add(tomlkit.nl())
     tdoc["Main"] = _defaultMainTable()
-    tdoc["Appearances"] = _defaultAppearancesTable()
     tdoc["Editor"] = _defaultEditorTable()
     tdoc["Keyboard"] = _defaultKeyboardTable()
     tdoc.add(separator)
@@ -226,14 +208,6 @@ def _mainTable(tdoc: tomlkit.TOMLDocument) -> dict[str, Any]:
     if "Main" not in tdoc:
         tdoc["Main"] = _defaultMainTable()
     return cast(dict[str, Any], tdoc["Main"])
-
-
-# ******************************************************************************
-def _appearancesTable(tdoc: tomlkit.TOMLDocument) -> dict[str, Any]:
-    """Return ``tdoc``'s ``[Appearances]`` table, creating it when absent."""
-    if "Appearances" not in tdoc:
-        tdoc["Appearances"] = _defaultAppearancesTable()
-    return cast(dict[str, Any], tdoc["Appearances"])
 
 
 # ******************************************************************************
@@ -292,18 +266,19 @@ class TomlLoader(Loader):
         except ValidationError as error:
             mainConfig = cls._repairMainSection(mainTable, error, log)
 
-        if "Appearances" not in tdoc:
-            log.warning('"Appearances" section missing from config TOML')
-        appearancesTable = _appearancesTable(tdoc)
-
-        try:
-            appearancesConfig = AppearancesConfig.model_validate(appearancesTable)
-        except ValidationError as error:
-            appearancesConfig = cls._repairAppearancesSection(appearancesTable, error, log)
-
         if "Editor" not in tdoc:
             log.warning('"Editor" section missing from config TOML')
+        editorInFile = "Editor" in tdoc
         editorTable = _editorTable(tdoc)
+
+        if "Appearances" in tdoc and isinstance(tdoc["Appearances"], Table):
+            appearancesTable = tdoc["Appearances"]
+            for fieldName in ("FontFamily", "FontSize"):
+                if fieldName in appearancesTable and (
+                    not editorInFile or fieldName not in editorTable
+                ):
+                    editorTable[fieldName] = appearancesTable[fieldName]
+            log.debug('Migrating the retired "Appearances" table into "Editor"...')
 
         try:
             editorConfig = EditorConfig.model_validate(editorTable)
@@ -321,7 +296,6 @@ class TomlLoader(Loader):
 
         configUpdate: dict[str, Any] = {
             "Main": mainConfig,
-            "Appearances": appearancesConfig,
             "Editor": editorConfig,
             "Keyboard": keyboardConfig,
         }
@@ -364,25 +338,6 @@ class TomlLoader(Loader):
             mainTable[fieldName] = list(recentLists[fieldName].values())
 
         return MainConfig.model_validate(mainTable)
-
-    # **************************************************************************
-    @classmethod
-    def _repairAppearancesSection(
-        cls, appearancesTable: dict[str, Any], error: ValidationError, log: logging.Logger
-    ) -> AppearancesConfig:
-        """Reset invalid values to their defaults, and validate again."""
-        log.warning(f'{error.error_count()} error(s) found in preferences "Appearances" section')
-
-        for detail in error.errors():
-            location = detail["loc"]
-            field = str(location[0]) if location else ""
-            log.warning(f'{field}="{detail["input"]}": {detail["msg"]}')
-            if field in AppearancesConfig.model_fields:
-                log.debug(f'Resetting {field}="{detail["input"]}" to default')
-                fieldInfo = AppearancesConfig.model_fields[field]
-                appearancesTable[field] = fieldInfo.get_default(call_default_factory=True)
-
-        return AppearancesConfig.model_validate(appearancesTable)
 
     # **************************************************************************
     @classmethod
@@ -444,7 +399,6 @@ class RSettings(BaseConfig):
     """Application preferences, loaded from ``preferences.toml``."""
 
     Main: MainConfig = Field(default_factory=MainConfig)
-    Appearances: AppearancesConfig = Field(default_factory=AppearancesConfig)
     Editor: EditorConfig = Field(default_factory=EditorConfig)
     Keyboard: KeyboardConfig = Field(default_factory=KeyboardConfig)
 
@@ -485,13 +439,13 @@ class RSettings(BaseConfig):
             log.debug("Resetting the toml document...")
             tdoc = _createConfigToml()
 
+        if "Appearances" in tdoc:
+            del tdoc["Appearances"]
+            log.debug('Dropping the retired "Appearances" table...')
+
         mainTable = _mainTable(tdoc)
         for fieldName in MainConfig.model_fields:
             mainTable[fieldName] = getattr(self.Main, fieldName)
-
-        appearancesTable = _appearancesTable(tdoc)
-        for fieldName in AppearancesConfig.model_fields:
-            appearancesTable[fieldName] = getattr(self.Appearances, fieldName)
 
         editorTable = _editorTable(tdoc)
         for fieldName in EditorConfig.model_fields:

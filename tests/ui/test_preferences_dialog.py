@@ -76,8 +76,8 @@ def test_dialogSeedsFromSettings(qapp: QApplication, tmp_path: Path) -> None:
         settings = RSettings()
         settings.Main.Theme = Themes.Dark
         settings.Main.LogLevel = LogLevels.WARNING
-        settings.Appearances.FontFamily = "Noto Nastaliq Urdu"
-        settings.Appearances.FontSize = 18.0
+        settings.Editor.FontFamily = "Noto Nastaliq Urdu"
+        settings.Editor.FontSize = 18.0
         settings.Keyboard.LearnDlgKbdAlwaysOn = False
         settings.Editor.LineNumbers = False
         settings.Editor.AutoEnveloping = False
@@ -95,7 +95,7 @@ def test_dialogSeedsFromSettings(qapp: QApplication, tmp_path: Path) -> None:
             assert logCombo.currentText() == "WARNING"
             familyCombo = dialog.findChild(QComboBox, "fieldFontFamily")
             assert familyCombo is not None
-            assert familyCombo.currentText() == resolveTypeface(settings.Appearances)[0]
+            assert familyCombo.currentText() == resolveTypeface(settings.Editor)[0]
             sizeSpin = dialog.findChild(QSpinBox, "fieldFontSize")
             assert sizeSpin is not None
             assert sizeSpin.value() == 18
@@ -147,7 +147,7 @@ def test_dialogSeedsTheEffectiveTypeface(qapp: QApplication, tmp_path: Path) -> 
         try:
             familyCombo = dialog.findChild(QComboBox, "fieldFontFamily")
             assert familyCombo is not None
-            assert familyCombo.currentText() == resolveTypeface(settings.Appearances)[0]
+            assert familyCombo.currentText() == resolveTypeface(settings.Editor)[0]
         finally:
             dialog.deleteLater()
 
@@ -192,8 +192,8 @@ def test_okWritesBackAndSaves(qapp: QApplication, tmp_path: Path) -> None:
             assert dialog.result() == QDialog.DialogCode.Accepted
             assert settings.Main.Theme is Themes.HighContrast
             assert settings.Main.LogLevel is LogLevels.CRITICAL
-            assert settings.Appearances.FontFamily == family
-            assert settings.Appearances.FontSize == 30.0
+            assert settings.Editor.FontFamily == family
+            assert settings.Editor.FontSize == 30.0
             assert settings.Keyboard.LearnDlgKbdAlwaysOn is False
             assert settings.Editor.LineNumbers is False
             assert settings.Editor.AutoEnveloping is False
@@ -282,7 +282,7 @@ def test_acceptedPreferencesApplyLive(qapp: QApplication, tmp_path: Path) -> Non
             window.onNew()
             settings.Main.Theme = Themes.Dark
             settings.Main.LogLevel = LogLevels.WARNING
-            settings.Appearances.FontSize = 24.0
+            settings.Editor.FontSize = 24.0
             settings.Editor.LineNumbers = False
             settings.Editor.AutoEnveloping = False
             settings.Editor.RegionWash = False

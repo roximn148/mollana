@@ -6,7 +6,7 @@
 
 """Mollana's one source of truth for the editor's typeface.
 
-The user's choice lives in the preferences ``[Appearances]`` table; this module
+The user's choice lives in the preferences ``[Editor]`` table; this module
 turns that choice into the effective family and point size the editor is given
 at startup. PyRaya's stack (:data:`pyraya.PyRayaFonts`) and size
 (:data:`pyraya.DefaultFontSize`) are the recommended values — the seed the
@@ -18,7 +18,7 @@ from pyraya import DefaultFontSize, PyRayaFonts
 from PySide6.QtGui import QFont, QFontDatabase
 
 from mollana.infra.logging import getLogger
-from mollana.infra.settings import AppearancesConfig
+from mollana.infra.settings import EditorConfig
 
 # ******************************************************************************
 EDITOR_FONT_FAMILIES: tuple[str, ...] = PyRayaFonts
@@ -38,7 +38,7 @@ def _firstInstalled(available: set[str]) -> str:
 
 
 # ******************************************************************************
-def resolveTypeface(appearances: AppearancesConfig) -> tuple[str, float]:
+def resolveTypeface(editor: EditorConfig) -> tuple[str, float]:
     """The effective editor family and point size for this run.
 
     An empty family is automatic — the first installed family of PyRaya's
@@ -47,7 +47,7 @@ def resolveTypeface(appearances: AppearancesConfig) -> tuple[str, float]:
     default point size.
     """
     available = set(QFontDatabase.families())
-    family = appearances.FontFamily
+    family = editor.FontFamily
     if family and family in available:
         resolvedFamily = family
     else:
@@ -57,7 +57,7 @@ def resolveTypeface(appearances: AppearancesConfig) -> tuple[str, float]:
             )
         resolvedFamily = _firstInstalled(available)
 
-    resolvedSize = appearances.FontSize if appearances.FontSize > 0 else EDITOR_FONT_SIZE
+    resolvedSize = editor.FontSize if editor.FontSize > 0 else EDITOR_FONT_SIZE
 
     return resolvedFamily, resolvedSize
 

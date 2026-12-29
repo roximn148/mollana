@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   open — the on-screen keyboard keeps working — its suggestion row scrolls
   when the suggestions overflow, and its label carries the live suggestion
   count.
+- The editor typeface and size settings moved in `preferences.toml`:
+  `FontFamily` and `FontSize` now live in the `[Editor]` table. The
+  `[Appearances]` table is retired — its values carry over automatically on
+  the next launch, and the old table leaves the file on the next save.
 
 ### Fixed
 

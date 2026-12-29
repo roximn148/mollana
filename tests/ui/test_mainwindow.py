@@ -64,18 +64,11 @@ class StubMain:
 
 # ******************************************************************************
 @dataclass
-class StubAppearances:
-    """The subset of ``AppearancesConfig`` the window reads."""
-
-    FontFamily: str = ""
-    FontSize: float = 0.0
-
-
-# ******************************************************************************
-@dataclass
 class StubEditor:
     """The subset of ``EditorConfig`` the window reads."""
 
+    FontFamily: str = ""
+    FontSize: float = 0.0
     LineNumbers: bool = True
     AutoEnveloping: bool = True
     RegionWash: bool = True
@@ -96,7 +89,6 @@ class StubSettings:
     """Stand-in for ``RSettings`` so tests never touch the user's preferences."""
 
     Main: StubMain = field(default_factory=StubMain)
-    Appearances: StubAppearances = field(default_factory=StubAppearances)
     Editor: StubEditor = field(default_factory=StubEditor)
     Keyboard: StubKeyboard = field(default_factory=StubKeyboard)
     saved: bool = False
@@ -319,12 +311,9 @@ class StubMain:
     AutoSaveInterval = 5
 
 
-class StubAppearances:
+class StubEditor:
     FontFamily = ""
     FontSize = 0.0
-
-
-class StubEditor:
     LineNumbers = True
     AutoEnveloping = True
     RegionWash = True
@@ -333,7 +322,6 @@ class StubEditor:
 
 class StubSettings:
     Main = StubMain()
-    Appearances = StubAppearances()
     Editor = StubEditor()
 
     def save(self):
@@ -1323,7 +1311,7 @@ def test_viewMenuTogglesTheLineNumbersGutter(
     assert action.isChecked()
     assert editor.isGutterEnabled()
     # The gutter digits: the editor's typeface, resolved from the preferences.
-    family, size = resolveTypeface(window.settings.Appearances)
+    family, size = resolveTypeface(window.settings.Editor)
     assert editor.gutterFont().families()[0] == family
     assert editor.gutterFont().pointSizeF() == size
 

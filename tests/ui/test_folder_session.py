@@ -43,18 +43,11 @@ class StubMain:
 
 # ******************************************************************************
 @dataclass
-class StubAppearances:
-    """The subset of ``AppearancesConfig`` the window reads."""
-
-    FontFamily: str = ""
-    FontSize: float = 0.0
-
-
-# ******************************************************************************
-@dataclass
 class StubEditor:
     """The subset of ``EditorConfig`` the window reads."""
 
+    FontFamily: str = ""
+    FontSize: float = 0.0
     LineNumbers: bool = True
     AutoEnveloping: bool = True
     RegionWash: bool = True
@@ -67,7 +60,6 @@ class StubSettings:
     """Stand-in for ``RSettings`` so tests never touch the user's preferences."""
 
     Main: StubMain = field(default_factory=StubMain)
-    Appearances: StubAppearances = field(default_factory=StubAppearances)
     Editor: StubEditor = field(default_factory=StubEditor)
     saved: bool = False
 

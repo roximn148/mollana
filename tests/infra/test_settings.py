@@ -12,7 +12,6 @@ from pathlib import Path
 
 from mollana.infra.settings import (
     CONFIG_FILENAME,
-    AppearancesConfig,
     EditorConfig,
     EditorStyles,
     KeyboardConfig,
@@ -30,9 +29,9 @@ from mollana.infra.settings import (
 def test_createdDocumentCarriesEveryField() -> None:
     tdoc = _createConfigToml()
     assert set(tdoc["Main"].keys()) == set(MainConfig.model_fields)
-    assert set(tdoc["Appearances"].keys()) == set(AppearancesConfig.model_fields)
     assert set(tdoc["Editor"].keys()) == set(EditorConfig.model_fields)
     assert set(tdoc["Keyboard"].keys()) == set(KeyboardConfig.model_fields)
+    assert "Appearances" not in tdoc
     assert "RecentFolders = []" in tdoc.as_string()
     assert "ProjectBaseDirectory" not in tdoc.as_string()
 
@@ -164,42 +163,42 @@ def test_saveRecreatesADeletedFile(tmp_path: Path) -> None:
 
 
 # ******************************************************************************
-def test_loaderResetsAnInvalidAppearancesValue(tmp_path: Path) -> None:
+def test_loaderResetsAnInvalidEditorFontValue(tmp_path: Path) -> None:
     source = TomlSource(tomlFile=tmp_path / CONFIG_FILENAME)
-    source.tomlFile.write_text('[Appearances]\nFontSize = "big"\n', encoding="utf-8")
+    source.tomlFile.write_text('[Editor]\nFontSize = "big"\n', encoding="utf-8")
     config: dict = {}
 
     TomlLoader.populate_config(config, source)
 
-    assert config["Appearances"].FontSize == 0.0
-    assert config["Appearances"].FontFamily == ""
+    assert config["Editor"].FontSize == 0.0
+    assert config["Editor"].FontFamily == ""
 
 
 # ******************************************************************************
-def test_settingsLoadTheAppearancesValues(tmp_path: Path) -> None:
+def test_settingsLoadTheEditorFontValues(tmp_path: Path) -> None:
     source = TomlSource(tomlFile=tmp_path / CONFIG_FILENAME)
     source.tomlFile.write_text(
-        '[Appearances]\nFontFamily = "Noto Naskh Arabic"\nFontSize = 18.0\n',
+        '[Editor]\nFontFamily = "Noto Naskh Arabic"\nFontSize = 18.0\n',
         encoding="utf-8",
     )
     with RSettings.change_config_sources(source):
         settings = RSettings()
-        assert settings.Appearances.FontFamily == "Noto Naskh Arabic"
-        assert settings.Appearances.FontSize == 18.0
+        assert settings.Editor.FontFamily == "Noto Naskh Arabic"
+        assert settings.Editor.FontSize == 18.0
 
 
 # ******************************************************************************
-def test_saveWritesTheAppearancesValues(tmp_path: Path) -> None:
+def test_saveWritesTheEditorFontValues(tmp_path: Path) -> None:
     source = TomlSource(tomlFile=tmp_path / CONFIG_FILENAME)
     with RSettings.change_config_sources(source):
         settings = RSettings()
-        settings.Appearances.FontFamily = "Noto Naskh Arabic"
-        settings.Appearances.FontSize = 16.0
+        settings.Editor.FontFamily = "Noto Naskh Arabic"
+        settings.Editor.FontSize = 16.0
         settings.save()
 
     data = tomllib.loads(source.tomlFile.read_text(encoding="utf-8"))
-    assert data["Appearances"]["FontFamily"] == "Noto Naskh Arabic"
-    assert data["Appearances"]["FontSize"] == 16.0
+    assert data["Editor"]["FontFamily"] == "Noto Naskh Arabic"
+    assert data["Editor"]["FontSize"] == 16.0
 
 
 # ******************************************************************************
@@ -256,6 +255,52 @@ def test_loaderResetsAnInvalidEditorValue(tmp_path: Path) -> None:
     assert config["Editor"].LineNumbers is True
     assert config["Editor"].AutoEnveloping is True
     assert config["Editor"].Style is EditorStyles.Plain
+
+
+# ******************************************************************************
+def test_loaderMigratesAppearancesFontValues(tmp_path: Path) -> None:
+    """An old ``[Appearances]`` table's font choice lands in ``[Editor]`` on load."""
+    source = TomlSource(tomlFile=tmp_path / CONFIG_FILENAME)
+    source.tomlFile.write_text(
+        '[Appearances]\nFontFamily = "Noto Naskh Arabic"\nFontSize = 18.0\n',
+        encoding="utf-8",
+    )
+    with RSettings.change_config_sources(source):
+        settings = RSettings()
+        assert settings.Editor.FontFamily == "Noto Naskh Arabic"
+        assert settings.Editor.FontSize == 18.0
+
+
+# ******************************************************************************
+def test_editorFontValuesWinOverAppearances(tmp_path: Path) -> None:
+    """A hand-edited ``[Editor]`` keeps its own font values; migration never overrides."""
+    source = TomlSource(tomlFile=tmp_path / CONFIG_FILENAME)
+    source.tomlFile.write_text(
+        '[Appearances]\nFontFamily = "Old Font"\nFontSize = 30.0\n'
+        '[Editor]\nFontFamily = "Editor Font"\nFontSize = 12.0\n',
+        encoding="utf-8",
+    )
+    with RSettings.change_config_sources(source):
+        settings = RSettings()
+        assert settings.Editor.FontFamily == "Editor Font"
+        assert settings.Editor.FontSize == 12.0
+
+
+# ******************************************************************************
+def test_saveDropsTheOldAppearancesTable(tmp_path: Path) -> None:
+    """The migrated-away ``[Appearances]`` table leaves the file on the next save."""
+    source = TomlSource(tomlFile=tmp_path / CONFIG_FILENAME)
+    source.tomlFile.write_text(
+        '[Appearances]\nFontFamily = "Noto Naskh Arabic"\nFontSize = 16.0\n',
+        encoding="utf-8",
+    )
+    with RSettings.change_config_sources(source):
+        settings = RSettings()
+        settings.save()
+
+    data = tomllib.loads(source.tomlFile.read_text(encoding="utf-8"))
+    assert "Appearances" not in data
+    assert data["Editor"]["FontFamily"] == "Noto Naskh Arabic"
 
 
 # ******************************************************************************
