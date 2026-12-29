@@ -225,20 +225,33 @@ EXPECTED_ACTIONS: dict[str, tuple[str, str, bool, bool]] = {
 }
 
 EXPECTED_TOOLTIPS: dict[str, str] = {
-    "actionNew": "Create a new document",
-    "actionOpen": "Open a text file",
-    "actionOpenFolder": "Open a folder and restore what was open in it",
-    "actionCloseFolder": "Close the folder and keep its session for next time",
-    "actionSave": "Save the active document",
-    "actionSaveAs": "Save the active document under another path",
-    "actionPreferences": "Change the application's settings",
-    "actionSpellChecker": "Underline words the dictionary does not know",
-    "actionAssistMode": "Show roman hints under the word being edited",
-    "actionFindNext": "Find the next match",
-    "actionFindPrev": "Find the previous match",
-    "actionLineNumbers": "Show the line-number gutter in every editor",
-    "actionAutoEnveloping": "Envelope a selection by typing its surrounding character",
-    "actionProofread": "Review the words the spell check flags",
+    "actionNew": "New [Ctrl+N]\nCreate a new document",
+    "actionOpen": "Open [Ctrl+O]\nOpen a text file",
+    "actionOpenFolder": "Open Folder [Ctrl+Shift+O]\nOpen a folder and restore what was open in it",
+    "actionCloseFolder": "Close Folder\nClose the folder and keep its session for next time",
+    "actionSave": "Save [Ctrl+S]\nSave the active document",
+    "actionSaveAs": "Save As [Ctrl+Shift+S]\nSave the active document under another path",
+    "actionPreferences": "Preferences [Ctrl+,]\nChange the application's settings",
+    "actionQuit": "Quit [Ctrl+Q]\nQuit Mollana",
+    "actionUndo": "Undo [Ctrl+Z]\nUndo last edit",
+    "actionRedo": "Redo [Ctrl+Shift+Z]\nRedo last undone edit",
+    "actionCut": "Cut [Ctrl+X]\nCut selection to clipboard",
+    "actionCopy": "Copy [Ctrl+C]\nCopy selection to clipboard",
+    "actionPaste": "Paste [Ctrl+V]\nPaste clipboard into document",
+    "actionSelectAll": "Select All [Ctrl+A]\nSelect whole document",
+    "actionFind": "Find [Ctrl+F]\nFind text in the document",
+    "actionFindNext": "Find Next [F3]\nFind the next match",
+    "actionFindPrev": "Find Previous [Shift+F3]\nFind the previous match",
+    "actionReplace": "Replace [Ctrl+H]\nFind and replace text in the document",
+    "actionWordWrap": "Word Wrap\nWrap long lines at window edge",
+    "actionSpellChecker": "Spell Checker [F5]\nShow/Hide spell checker feedback",
+    "actionAssistMode": "Assist Mode [F6]\nEnable/Disable real-time roman substitution",
+    "actionLineNumbers": "Line Numbers\nShow/Hide line-numbers",
+    "actionAutoEnveloping": "Auto Enveloping\nEnable/Disable selection enveloping by character",
+    "actionProofread": "Proofread\nShow proofreading dialog box",
+    "actionAbout": "About [F1]\nShow Mollana's about dialog box",
+    "actionFileExplorer": "File Explorer [F8]\nShow/Hide file explorer",
+    "actionUrduKeyboard": "Urdu Keyboard [F2]\nShow/Hide on-screen keyboard",
 }
 
 ICON_NAMES: dict[str, str] = {
@@ -401,6 +414,28 @@ def test_actionsKeepTheirContract(qapp: QApplication, tmp_path: Path) -> None:
 
     for name, tooltip in EXPECTED_TOOLTIPS.items():
         assert getattr(window.ui, name).toolTip() == tooltip
+    window.close()
+
+
+# ******************************************************************************
+def test_tooltipsFollowTheSharedTwoLineFormat(qapp: QApplication, tmp_path: Path) -> None:
+    """Every action's tooltip: name and shortcut on the first line, description below.
+
+    The heading is the action's text with its mnemonic stripped, plus the
+    shortcut in square brackets when one is set; the second line is never
+    empty. Catches a leaked ``&``, a missing bracket, or a one-line tooltip.
+    """
+    window = _window(tmp_path)
+    for name in sorted({*EXPECTED_ACTIONS, "actionFileExplorer"}):
+        action = getattr(window.ui, name)
+        lines = action.toolTip().split("\n")
+        assert len(lines) == 2, name
+        heading = action.text().replace("&", "")
+        shortcut = action.shortcut()
+        if not shortcut.isEmpty():
+            heading = f"{heading} [{shortcut.toString()}]"
+        assert lines[0] == heading, name
+        assert lines[1], name
     window.close()
 
 

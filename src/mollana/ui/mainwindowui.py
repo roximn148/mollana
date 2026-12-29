@@ -75,6 +75,15 @@ class ServiceIconLabel(QLabel):
 
 
 # ******************************************************************************
+def _actionTooltip(text: str, shortcut: str | None, description: str) -> str:
+    """The two-line tooltip every action carries: name and shortcut, then description."""
+    name = text.replace("&", "")
+    if shortcut:
+        name = f"{name} [{shortcut}]"
+    return f"{name}\n{description}"
+
+
+# ******************************************************************************
 def _makeAction(
     parent: QObject,
     objectName: str,
@@ -82,7 +91,7 @@ def _makeAction(
     *,
     iconName: str | None = None,
     shortcut: str | None = None,
-    tooltip: str | None = None,
+    description: str,
     checkable: bool = False,
     checked: bool = False,
 ) -> QAction:
@@ -94,8 +103,7 @@ def _makeAction(
         action.setIcon(icon(iconName))
     if shortcut is not None:
         action.setShortcut(QKeySequence(shortcut))
-    if tooltip is not None:
-        action.setToolTip(tooltip)
+    action.setToolTip(_actionTooltip(text, shortcut, description))
     if checkable:
         action.setCheckable(True)
         action.setChecked(checked)
@@ -155,7 +163,7 @@ class MainWindowUi:
             "&New",
             iconName="new-file",
             shortcut="Ctrl+N",
-            tooltip="Create a new document",
+            description="Create a new document",
         )
         self.actionOpen = _makeAction(
             window,
@@ -163,7 +171,7 @@ class MainWindowUi:
             "&Open",
             iconName="open-file",
             shortcut="Ctrl+O",
-            tooltip="Open a text file",
+            description="Open a text file",
         )
         self.actionOpenFolder = _makeAction(
             window,
@@ -171,14 +179,14 @@ class MainWindowUi:
             "Open F&older",
             iconName="open-folder",
             shortcut="Ctrl+Shift+O",
-            tooltip="Open a folder and restore what was open in it",
+            description="Open a folder and restore what was open in it",
         )
         self.actionCloseFolder = _makeAction(
             window,
             "actionCloseFolder",
             "Close F&older",
             iconName="close-tab",
-            tooltip="Close the folder and keep its session for next time",
+            description="Close the folder and keep its session for next time",
         )
         self.actionSave = _makeAction(
             window,
@@ -186,7 +194,7 @@ class MainWindowUi:
             "&Save",
             iconName="save-file",
             shortcut="Ctrl+S",
-            tooltip="Save the active document",
+            description="Save the active document",
         )
         self.actionSaveAs = _makeAction(
             window,
@@ -194,7 +202,7 @@ class MainWindowUi:
             "Save &As",
             iconName="save-file-as",
             shortcut="Ctrl+Shift+S",
-            tooltip="Save the active document under another path",
+            description="Save the active document under another path",
         )
         self.actionPreferences = _makeAction(
             window,
@@ -202,7 +210,7 @@ class MainWindowUi:
             "&Preferences",
             iconName="preferences",
             shortcut="Ctrl+,",
-            tooltip="Change the application's settings",
+            description="Change the application's settings",
         )
         self.actionQuit = _makeAction(
             window,
@@ -210,6 +218,7 @@ class MainWindowUi:
             "&Quit",
             iconName="quit",
             shortcut="Ctrl+Q",
+            description="Quit Mollana",
         )
         self.actionUndo = _makeAction(
             window,
@@ -217,6 +226,7 @@ class MainWindowUi:
             "&Undo",
             iconName="undo",
             shortcut="Ctrl+Z",
+            description="Undo last edit",
         )
         self.actionRedo = _makeAction(
             window,
@@ -224,6 +234,7 @@ class MainWindowUi:
             "&Redo",
             iconName="redo",
             shortcut="Ctrl+Shift+Z",
+            description="Redo last undone edit",
         )
         self.actionCut = _makeAction(
             window,
@@ -231,6 +242,7 @@ class MainWindowUi:
             "Cu&t",
             iconName="cut",
             shortcut="Ctrl+X",
+            description="Cut selection to clipboard",
         )
         self.actionCopy = _makeAction(
             window,
@@ -238,6 +250,7 @@ class MainWindowUi:
             "&Copy",
             iconName="copy",
             shortcut="Ctrl+C",
+            description="Copy selection to clipboard",
         )
         self.actionPaste = _makeAction(
             window,
@@ -245,6 +258,7 @@ class MainWindowUi:
             "&Paste",
             iconName="paste",
             shortcut="Ctrl+V",
+            description="Paste clipboard into document",
         )
         self.actionSelectAll = _makeAction(
             window,
@@ -252,6 +266,7 @@ class MainWindowUi:
             "Select &All",
             iconName="select-all",
             shortcut="Ctrl+A",
+            description="Select whole document",
         )
         self.actionFind = _makeAction(
             window,
@@ -259,7 +274,7 @@ class MainWindowUi:
             "&Find",
             iconName="find",
             shortcut="Ctrl+F",
-            tooltip="Find text in the document",
+            description="Find text in the document",
         )
         self.actionFindNext = _makeAction(
             window,
@@ -267,7 +282,7 @@ class MainWindowUi:
             "Find &Next",
             iconName="find-next",
             shortcut="F3",
-            tooltip="Find the next match",
+            description="Find the next match",
         )
         self.actionFindPrev = _makeAction(
             window,
@@ -275,7 +290,7 @@ class MainWindowUi:
             "Find &Previous",
             iconName="find-prev",
             shortcut="Shift+F3",
-            tooltip="Find the previous match",
+            description="Find the previous match",
         )
         self.actionReplace = _makeAction(
             window,
@@ -283,13 +298,14 @@ class MainWindowUi:
             "Re&place",
             iconName="replace",
             shortcut="Ctrl+H",
-            tooltip="Find and replace text in the document",
+            description="Find and replace text in the document",
         )
         self.actionWordWrap = _makeAction(
             window,
             "actionWordWrap",
             "Word &Wrap",
             iconName="word-wrap",
+            description="Wrap long lines at window edge",
             checkable=True,
             checked=True,
         )
@@ -299,7 +315,7 @@ class MainWindowUi:
             "&Spell Checker",
             iconName="spell-check",
             shortcut="F5",
-            tooltip="Underline words the dictionary does not know",
+            description="Show/Hide spell checker feedback",
             checkable=True,
             checked=True,
         )
@@ -309,7 +325,7 @@ class MainWindowUi:
             "&Assist Mode",
             iconName="assist",
             shortcut="F6",
-            tooltip="Show roman hints under the word being edited",
+            description="Enable/Disable real-time roman substitution",
             checkable=True,
             checked=True,
         )
@@ -318,7 +334,7 @@ class MainWindowUi:
             "actionLineNumbers",
             "Line &Numbers",
             iconName="line-numbers",
-            tooltip="Show the line-number gutter in every editor",
+            description="Show/Hide line-numbers",
             checkable=True,
             checked=True,
         )
@@ -327,7 +343,7 @@ class MainWindowUi:
             "actionAutoEnveloping",
             "Auto &Enveloping",
             iconName="enveloping",
-            tooltip="Envelope a selection by typing its surrounding character",
+            description="Enable/Disable selection enveloping by character",
             checkable=True,
             checked=True,
         )
@@ -336,7 +352,7 @@ class MainWindowUi:
             "actionProofread",
             "&Proofread",
             iconName="proofread",
-            tooltip="Review the words the spell check flags",
+            description="Show proofreading dialog box",
         )
         self.actionProofread.setEnabled(False)
         self.actionAbout = _makeAction(
@@ -345,6 +361,7 @@ class MainWindowUi:
             "&About",
             iconName="about",
             shortcut="F1",
+            description="Show Mollana's about dialog box",
         )
 
     # **************************************************************************
@@ -401,6 +418,9 @@ class MainWindowUi:
         self.actionFileExplorer.setText("File Explorer")
         self.actionFileExplorer.setShortcut(QKeySequence("F8"))
         self.actionFileExplorer.setIcon(icon("file-tree"))
+        self.actionFileExplorer.setToolTip(
+            _actionTooltip("File Explorer", "F8", "Show/Hide file explorer")
+        )
         self.menuView.addAction(self.actionFileExplorer)
 
         self.actionUrduKeyboard = self.dockKeyboard.toggleViewAction()
@@ -408,6 +428,9 @@ class MainWindowUi:
         self.actionUrduKeyboard.setText("Urdu Keyboard")
         self.actionUrduKeyboard.setShortcut(QKeySequence("F2"))
         self.actionUrduKeyboard.setIcon(icon("keyboard"))
+        self.actionUrduKeyboard.setToolTip(
+            _actionTooltip("Urdu Keyboard", "F2", "Show/Hide on-screen keyboard")
+        )
         self.menuView.addAction(self.actionUrduKeyboard)
 
         self.menuView.addSeparator()

@@ -28,6 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Energy Icons wrap-text mark, Proofread the Fluent UI System Icons grammar
   wand. Both sets are MIT-licensed; the About box credits them alongside
   Phosphor Icons.
+- Every menu and toolbar action now carries a two-line tooltip: the action
+  name with its shortcut in brackets on the first line, a short description
+  on the second.
 
 ### Fixed
 
