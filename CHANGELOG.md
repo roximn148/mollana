@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Clicking a roman-input suggestion commits that suggestion — the row you
+  clicked, not only the highlighted one — including the Learn row.
+- The `+ [word]` Learn row now appears for every non-empty typed word, not
+  only words without an exact match.
+
+### Changed
+
+- The proofread dialog is no longer modal: Mollana stays usable while it is
+  open — the on-screen keyboard keeps working — its suggestion row scrolls
+  when the suggestions overflow, and its label carries the live suggestion
+  count.
+
+### Fixed
+
+- Word wrap off (Format > Word Wrap): the view now anchors to the right
+  edge — the first characters stay on screen — and right-aligned or
+  centered overflowing lines stay inside the document instead of being
+  pushed past its left edge.
+- The roman-input suggestion list no longer loses rows or collapses to
+  nothing.
+- Replacing a document's whole text (opening or clearing a file) dismisses
+  an open roman-input suggestion overlay, so a stale suggestion can no
+  longer write the old word into the new document.
+
 ## [0.2.0a3] - 2026-12-28
 
 ### Added
