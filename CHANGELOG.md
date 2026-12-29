@@ -24,6 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `FontFamily` and `FontSize` now live in the `[Editor]` table. The
   `[Appearances]` table is retired — its values carry over automatically on
   the next launch, and the old table leaves the file on the next save.
+- The Word Wrap and Proofread actions wear refreshed glyphs: Word Wrap the
+  Energy Icons wrap-text mark, Proofread the Fluent UI System Icons grammar
+  wand. Both sets are MIT-licensed; the About box credits them alongside
+  Phosphor Icons.
 
 ### Fixed
 

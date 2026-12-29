@@ -289,7 +289,7 @@ class MainWindowUi:
             window,
             "actionWordWrap",
             "Word &Wrap",
-            iconName="justify",
+            iconName="word-wrap",
             checkable=True,
             checked=True,
         )

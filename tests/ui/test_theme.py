@@ -59,6 +59,38 @@ def test_iconTakesTheActiveThemeInk(qapp: QApplication) -> None:
 
 
 # ******************************************************************************
+def test_wrapTextIconTakesTheActiveThemeInk(qapp: QApplication) -> None:
+    """The Energy Icons wrap-text glyph tints like the Phosphor set."""
+    assert ICON_CATALOGUE["word-wrap"] == "wrap-text"
+    ink = qapp.palette().color(QPalette.ColorRole.WindowText)
+    image = icon("word-wrap").pixmap(QSize(32, 32)).toImage()
+    opaque = [
+        image.pixelColor(x, y)
+        for y in range(image.height())
+        for x in range(image.width())
+        if image.pixelColor(x, y).alpha() == 255
+    ]
+    assert opaque
+    assert all(colour == ink for colour in opaque)
+
+
+# ******************************************************************************
+def test_proofreadIconTakesTheActiveThemeInk(qapp: QApplication) -> None:
+    """The Fluent UI System Icons grammar wand tints like the Phosphor set."""
+    assert ICON_CATALOGUE["proofread"] == "text-grammar-wand-24-filled"
+    ink = qapp.palette().color(QPalette.ColorRole.WindowText)
+    image = icon("proofread").pixmap(QSize(32, 32)).toImage()
+    opaque = [
+        image.pixelColor(x, y)
+        for y in range(image.height())
+        for x in range(image.width())
+        if image.pixelColor(x, y).alpha() == 255
+    ]
+    assert opaque
+    assert all(colour == ink for colour in opaque)
+
+
+# ******************************************************************************
 def test_themeSwitchRecoloursInstalledIcons(qapp: QApplication) -> None:
     """A palette change recolours an icon already installed.
 

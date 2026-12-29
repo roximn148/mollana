@@ -7,8 +7,8 @@
 """Application themes: the colour scheme and the icon catalogue.
 
 Presentation only, which is why this lives in :mod:`mollana.ui` rather than in
-:mod:`mollana.infra`. The icon catalogue maps kebab-case references to Phosphor
-SVG stems; :class:`TintedIconEngine` tints each SVG with the active theme's ink
+:mod:`mollana.infra`. The icon catalogue maps kebab-case references to SVG
+stems; :class:`TintedIconEngine` tints each SVG with the active theme's ink
 at render time, so a theme switch recolours icons already installed on actions.
 """
 
@@ -43,7 +43,9 @@ BRAND_IMAGE: str = "mollana64.png"
 # The close glyph's muted red: fixed across themes, not drawn from the ink.
 CLOSE_INK: QColor = QColor(0xC0, 0x39, 0x2B)
 
-# Kebab-case reference name -> Phosphor SVG stem, in ``imagesDir()``.
+# Kebab-case reference name -> SVG stem, in ``imagesDir()``. The sets are
+# Phosphor, Energy Icons, and Fluent UI System Icons; all are MIT-licensed
+# and credited in the About box.
 ICON_CATALOGUE: dict[str, str] = {
     "new-file": "file-plus",
     "open-file": "folder-open",
@@ -59,7 +61,7 @@ ICON_CATALOGUE: dict[str, str] = {
     "copy": "copy",
     "paste": "clipboard",
     "select-all": "selection-all",
-    "justify": "text-align-justify",
+    "word-wrap": "wrap-text",
     "spell-check": "text-aa",
     "assist": "globe",
     "line-numbers": "list-numbers",
@@ -75,7 +77,7 @@ ICON_CATALOGUE: dict[str, str] = {
     "find-prev": "caret-up",
     "find-next": "caret-down",
     "preferences": "gear",
-    "proofread": "highlighter",
+    "proofread": "text-grammar-wand-24-filled",
 }
 
 # Primitives that Phosphor leaves without a fill attribute: the regular weight
@@ -196,7 +198,7 @@ def _application() -> QGuiApplication:
 
 # ******************************************************************************
 class TintedIconEngine(QIconEngine):
-    """A ``QIconEngine`` that tints a Phosphor SVG with the active theme's ink.
+    """A ``QIconEngine`` that tints an SVG glyph with the active theme's ink.
 
     The ink is read from the application palette at render time, never captured
     at construction, so an icon already installed on an action recolours when

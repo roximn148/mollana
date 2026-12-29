@@ -1036,10 +1036,10 @@ class MainWindow(QMainWindow):
             "<h4>Attributions</h4>"
             "<ul>"
             "<li>Icons by "
-            '<a href="https://phosphoricons.com">Phosphor Icons</a>'
-            ", licensed under the "
-            '<a href="https://github.com/phosphor-icons/core">MIT License</a>.'
-            "</li>"
+            '<a href="https://phosphoricons.com">Phosphor Icons</a>, '
+            '<a href="https://energyicons.com">Energy Icons</a>, and '
+            '<a href="https://github.com/microsoft/fluentui-system-icons">'
+            "Fluent UI System Icons</a>, licensed under the MIT License.</li>"
             "</ul>",
         )
 

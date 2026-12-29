@@ -262,7 +262,7 @@ ICON_NAMES: dict[str, str] = {
     "actionReplace": "replace",
     "actionFileExplorer": "file-tree",
     "actionUrduKeyboard": "keyboard",
-    "actionWordWrap": "justify",
+    "actionWordWrap": "word-wrap",
     "actionSpellChecker": "spell-check",
     "actionAssistMode": "assist",
     "actionLineNumbers": "line-numbers",
@@ -696,10 +696,10 @@ def test_iconsLoadFromTheImageFolder(qapp: QApplication, tmp_path: Path) -> None
 
 
 # ******************************************************************************
-def test_aboutBoxCreditsPhosphorIcons(
+def test_aboutBoxCreditsTheIconSets(
     qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The about box credits Phosphor Icons with a link to its home page."""
+    """The about box credits every icon set the app draws glyphs from."""
     window = _window(tmp_path)
     captured: list[str] = []
 
@@ -708,8 +708,16 @@ def test_aboutBoxCreditsPhosphorIcons(
 
     monkeypatch.setattr(QMessageBox, "about", staticmethod(fakeAbout))
     window.onAbout()
-    link = '<a href="https://phosphoricons.com">Phosphor Icons</a>'
-    assert any(link in text for text in captured)
+    fluentLink = (
+        '<a href="https://github.com/microsoft/fluentui-system-icons">'
+        "Fluent UI System Icons</a>"
+    )
+    credits = (
+        '<a href="https://phosphoricons.com">Phosphor Icons</a>',
+        '<a href="https://energyicons.com">Energy Icons</a>',
+        fluentLink,
+    )
+    assert all(any(credit in text for text in captured) for credit in credits)
     assert all("Oxygen" not in text for text in captured)
     window.close()
 
