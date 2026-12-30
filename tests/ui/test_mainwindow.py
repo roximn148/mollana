@@ -519,6 +519,7 @@ def test_windowLayoutUsesEditorCentreAndExplorerDock(qapp: QApplication, tmp_pat
     assert window.ui.menuBar.objectName() == "menuBar"
     assert window.ui.mainToolBar.objectName() == "mainToolBar"
     assert window.ui.editToolBar.objectName() == "editToolBar"
+    assert window.ui.viewToolBar.objectName() == "viewToolBar"
     assert window.ui.formatToolBar.objectName() == "formatToolBar"
     assert window.ui.statusBar.objectName() == "statusBar"
     assert window.menuBar() is window.ui.menuBar
@@ -725,19 +726,27 @@ def test_menusAndToolbarKeepTheirContract(qapp: QApplication, tmp_path: Path) ->
         "actionSelectAll",
     ]
     assert window.ui.editToolBar.windowTitle() == "Edit"
+    assert window.ui.viewToolBar.windowTitle() == "View"
+    assert [a.objectName() for a in window.ui.viewToolBar.actions()] == [
+        "actionLineNumbers",
+        "actionWhitespace",
+        "actionRegionHighlight",
+    ]
     assert window.ui.formatToolBar.windowTitle() == "Format"
     assert [a.objectName() for a in window.ui.formatToolBar.actions()] == [
         "actionWordWrap",
         "actionSpellChecker",
         "actionAssistMode",
         "actionAutoEnveloping",
-        "actionLineNumbers",
-        "actionWhitespace",
-        "actionRegionHighlight",
         "actionProofread",
     ]
 
-    for toolbar in (window.ui.mainToolBar, window.ui.editToolBar, window.ui.formatToolBar):
+    for toolbar in (
+        window.ui.mainToolBar,
+        window.ui.editToolBar,
+        window.ui.viewToolBar,
+        window.ui.formatToolBar,
+    ):
         assert window.toolBarArea(toolbar) == Qt.ToolBarArea.TopToolBarArea
         assert not toolbar.isMovable()
         assert toolbar.toolButtonStyle() == Qt.ToolButtonStyle.ToolButtonIconOnly

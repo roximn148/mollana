@@ -69,7 +69,7 @@ Features
 ### Appearance and preferences
 
 * Light, Dark and HighContrast themes colour the whole window — menus, toolbars, editor, keyboard and tooltips — with vector icons tinted to match.
-* Edit and Format toolbars mirror the common menu actions, with the Format toolbar also carrying Line Numbers and Proofread; status-bar indicators show and toggle spell checking and Assist Mode.
+* Edit, View, and Format toolbars mirror the common menu actions — the View toolbar carrying the Line Numbers, Whitespace, and Region Highlight toggles; status-bar indicators show and toggle spell checking and Assist Mode.
 * A Preferences dialog (File > Preferences, Ctrl+,) sets the theme, editor typeface and size, line numbers, region highlight, editor style, auto enveloping, log level, and the Add Word dialog's keyboard; the choices save to `preferences.toml` and apply live.
 
 ### Installation

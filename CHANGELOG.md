@@ -13,12 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   clicked, not only the highlighted one — including the Learn row.
 - The `+ [word]` Learn row now appears for every non-empty typed word, not
   only words without an exact match.
-- The View menu and the Format toolbar gain a Whitespace toggle, and its
-  state is saved in preferences: whitespace marks in the editor arrive with
-  the next PyRaya release.
-- The View menu and the Format toolbar gain a Region Highlight toggle that
-  shows or hides the region highlight in every editor; its state is saved in
-  preferences alongside the existing option.
+- The View menu gains a Whitespace toggle, and its state is saved in
+  preferences: whitespace marks in the editor arrive with the next PyRaya
+  release.
+- The View menu gains a Region Highlight toggle that shows or hides the
+  region highlight in every editor; its state is saved in preferences
+  alongside the existing option.
 
 ### Changed
 
@@ -43,6 +43,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In the Preferences dialog, the Editor group leads with the editor style
   and the toggle checkboxes follow it; their labels no longer repeat
   "in the editor".
+- A new View toolbar carries the Line Numbers, Whitespace, and Region
+  Highlight buttons — the View menu's toggles — and the Format toolbar
+  keeps only the Format menu's actions, so each toolbar mirrors its menu.
 
 ### Fixed
 

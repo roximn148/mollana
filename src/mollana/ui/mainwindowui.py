@@ -490,7 +490,7 @@ class MainWindowUi:
 
     # **************************************************************************
     def _buildToolBar(self, window: QMainWindow) -> None:
-        """Create the Standard, Edit, and Format toolbars."""
+        """Create the Standard, Edit, View, and Format toolbars."""
         self.mainToolBar = _makeToolBar(window, "mainToolBar", "Standard")
         self.mainToolBar.addAction(self.actionNew)
         self.mainToolBar.addAction(self.actionOpen)
@@ -506,14 +506,16 @@ class MainWindowUi:
         self.editToolBar.addSeparator()
         self.editToolBar.addAction(self.actionSelectAll)
 
+        self.viewToolBar = _makeToolBar(window, "viewToolBar", "View")
+        self.viewToolBar.addAction(self.actionLineNumbers)
+        self.viewToolBar.addAction(self.actionWhitespace)
+        self.viewToolBar.addAction(self.actionRegionHighlight)
+
         self.formatToolBar = _makeToolBar(window, "formatToolBar", "Format")
         self.formatToolBar.addAction(self.actionWordWrap)
         self.formatToolBar.addAction(self.actionSpellChecker)
         self.formatToolBar.addAction(self.actionAssistMode)
         self.formatToolBar.addAction(self.actionAutoEnveloping)
-        self.formatToolBar.addAction(self.actionLineNumbers)
-        self.formatToolBar.addAction(self.actionWhitespace)
-        self.formatToolBar.addAction(self.actionRegionHighlight)
         self.formatToolBar.addAction(self.actionProofread)
 
     # **************************************************************************
