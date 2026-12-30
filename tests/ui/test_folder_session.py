@@ -51,6 +51,7 @@ class StubEditor:
     LineNumbers: bool = True
     AutoEnveloping: bool = True
     WordWrap: bool = True
+    Whitespace: bool = False
     RegionWash: bool = True
     Style: EditorStyles = EditorStyles.Plain
 

@@ -87,6 +87,10 @@ class PreferencesDialog(QDialog):
         self._wordWrap.setObjectName("fieldWordWrap")
         self._wordWrap.setText("Wrap long lines at the window edge")
         editorForm.addRow(self._wordWrap)
+        self._whitespace = QCheckBox(editor)
+        self._whitespace.setObjectName("fieldWhitespace")
+        self._whitespace.setText("Show whitespace marks")
+        editorForm.addRow(self._whitespace)
         layout.addWidget(editor)
 
         loggingSection = QGroupBox("Logging", self)
@@ -129,6 +133,7 @@ class PreferencesDialog(QDialog):
         self._regionWash.setChecked(settings.Editor.RegionWash)
         self._autoEnveloping.setChecked(settings.Editor.AutoEnveloping)
         self._wordWrap.setChecked(settings.Editor.WordWrap)
+        self._whitespace.setChecked(settings.Editor.Whitespace)
 
         self._logLevel.setCurrentText(settings.Main.LogLevel.value)
         self._learnDlgKeyboard.setChecked(settings.Keyboard.LearnDlgKbdAlwaysOn)
@@ -146,6 +151,7 @@ class PreferencesDialog(QDialog):
         settings.Editor.RegionWash = self._regionWash.isChecked()
         settings.Editor.AutoEnveloping = self._autoEnveloping.isChecked()
         settings.Editor.WordWrap = self._wordWrap.isChecked()
+        settings.Editor.Whitespace = self._whitespace.isChecked()
         settings.Keyboard.LearnDlgKbdAlwaysOn = self._learnDlgKeyboard.isChecked()
         try:
             settings.save()

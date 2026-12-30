@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   clicked, not only the highlighted one — including the Learn row.
 - The `+ [word]` Learn row now appears for every non-empty typed word, not
   only words without an exact match.
+- The View menu and the Format toolbar gain a Whitespace toggle, and its
+  state is saved in preferences: whitespace marks in the editor arrive with
+  the next PyRaya release.
 
 ### Changed
 

@@ -212,11 +212,17 @@ def test_editorDefaultsSwitchBothFeaturesOn() -> None:
 
 
 # ******************************************************************************
+def test_whitespaceDefaultsOff() -> None:
+    """Whitespace marks are opt-in: the setting starts false."""
+    assert EditorConfig().Whitespace is False
+
+
+# ******************************************************************************
 def test_settingsLoadTheEditorValues(tmp_path: Path) -> None:
     source = TomlSource(tomlFile=tmp_path / CONFIG_FILENAME)
     source.tomlFile.write_text(
         "[Editor]\nLineNumbers = false\nAutoEnveloping = false\n"
-        'WordWrap = false\nRegionWash = false\nStyle = "Notebook"\n',
+        'WordWrap = false\nWhitespace = true\nRegionWash = false\nStyle = "Notebook"\n',
         encoding="utf-8",
     )
     with RSettings.change_config_sources(source):
@@ -224,6 +230,7 @@ def test_settingsLoadTheEditorValues(tmp_path: Path) -> None:
         assert settings.Editor.LineNumbers is False
         assert settings.Editor.AutoEnveloping is False
         assert settings.Editor.WordWrap is False
+        assert settings.Editor.Whitespace is True
         assert settings.Editor.RegionWash is False
         assert settings.Editor.Style is EditorStyles.Notebook
 
@@ -236,6 +243,7 @@ def test_saveWritesTheEditorValues(tmp_path: Path) -> None:
         settings.Editor.LineNumbers = False
         settings.Editor.AutoEnveloping = False
         settings.Editor.WordWrap = False
+        settings.Editor.Whitespace = True
         settings.Editor.RegionWash = False
         settings.Editor.Style = EditorStyles.Notebook
         settings.save()
@@ -244,6 +252,7 @@ def test_saveWritesTheEditorValues(tmp_path: Path) -> None:
     assert data["Editor"]["LineNumbers"] is False
     assert data["Editor"]["AutoEnveloping"] is False
     assert data["Editor"]["WordWrap"] is False
+    assert data["Editor"]["Whitespace"] is True
     assert data["Editor"]["RegionWash"] is False
     assert data["Editor"]["Style"] == "Notebook"
 

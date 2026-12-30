@@ -128,6 +128,10 @@ class EditorConfig(BaseModel):
         default=True,
         description="Wrap long lines at the window edge in every editor. Default is true",
     )
+    Whitespace: bool = Field(
+        default=False,
+        description="Show whitespace marks in every editor. Default is false",
+    )
     RegionWash: bool = Field(
         default=True,
         description="Show the region highlight in the editor. Default is true",

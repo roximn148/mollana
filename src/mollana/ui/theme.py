@@ -44,8 +44,8 @@ BRAND_IMAGE: str = "mollana64.png"
 CLOSE_INK: QColor = QColor(0xC0, 0x39, 0x2B)
 
 # Kebab-case reference name -> SVG stem, in ``imagesDir()``. The sets are
-# Phosphor, Energy Icons, and Fluent UI System Icons; all are MIT-licensed
-# and credited in the About box.
+# Phosphor, Energy Icons, and Fluent UI System Icons (MIT), and Material
+# Design Icons (Apache 2.0); all are credited in the About box.
 ICON_CATALOGUE: dict[str, str] = {
     "new-file": "file-plus",
     "open-file": "folder-open",
@@ -65,6 +65,7 @@ ICON_CATALOGUE: dict[str, str] = {
     "spell-check": "text-aa",
     "assist": "globe",
     "line-numbers": "list-numbers",
+    "whitespace": "format-pilcrow",
     "enveloping": "quotes",
     "about": "info",
     "file-tree": "tree-view",

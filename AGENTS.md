@@ -56,7 +56,7 @@ src/mollana/
     ├── learn_dialog.py     # LearnWordDialog — Add Word entry borrowing the dock's keyboard
     ├── preferences_dialog.py # PreferencesDialog — every setting seeded, written back, saved
     ├── theme.py            # palette application, icon catalogue, and tinting engine
-    └── resources/images/   # Phosphor, Energy, and Fluent SVG icons, the brand PNG, and the installer .ico
+    └── resources/images/   # Phosphor, Energy, Fluent, and Material Design SVG icons, the brand PNG, and the installer .ico
 tests/                      # pytest; conftest sets QT_QPA_PLATFORM=offscreen
 scripts/generate-win-setup.bat  # PyInstaller -> Inno Setup
 mollana.spec                # PyInstaller definition (onedir + version resource)
@@ -176,10 +176,11 @@ stored in the dictionary catalogue.
 
 - Icons load from `src/mollana/ui/resources/images` through `mollana.ui.theme`, whose
   `ICON_CATALOGUE` maps kebab references to SVG stems — Phosphor, Energy Icons, and Fluent
-  UI System Icons (their licences are credited in About); `imagesDir()` switches to
-  `_MEIPASS` when frozen. A missing file yields a null `QIcon` rather than an error, so the
-  UI contract test checks that every icon-bearing action is non-null, and a catalogue test
-  asserts the catalogue and the image folder agree in both directions.
+  UI System Icons (MIT), and Material Design Icons (Apache 2.0); all are credited in About.
+  `imagesDir()` switches to `_MEIPASS` when frozen. A missing file yields a null `QIcon`
+  rather than an error, so the UI contract test checks that every icon-bearing action is
+  non-null, and a catalogue test asserts the catalogue and the image folder agree in both
+  directions.
 - `RSettings()` looks argument-less but confz supplies `Main` from `TomlSource`. The field
   has a default so type checkers accept the call; the TOML source still overrides it.
 - `TomlLoader.populate_config` must keep confz's `config_source` parameter name, and the

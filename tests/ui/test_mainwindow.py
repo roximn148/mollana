@@ -72,6 +72,7 @@ class StubEditor:
     LineNumbers: bool = True
     AutoEnveloping: bool = True
     WordWrap: bool = True
+    Whitespace: bool = False
     RegionWash: bool = True
     Style: EditorStyles = EditorStyles.Plain
 
@@ -184,6 +185,29 @@ def test_wordWrapSeedsFromPreferences(qapp: QApplication, tmp_path: Path) -> Non
 
 
 # ******************************************************************************
+def test_whitespaceTogglePersistsItsSetting(qapp: QApplication, tmp_path: Path) -> None:
+    """The whitespace toggle remembers its state like its view-toggle siblings."""
+    settings = StubSettings()
+    window = _window(tmp_path, settings)
+    assert not window.ui.actionWhitespace.isChecked()  # off until asked
+
+    window.ui.actionWhitespace.setChecked(True)
+    assert window.settings.Editor.Whitespace is True
+    assert window.settings.saved  # the choice was persisted
+    window.close()
+
+
+# ******************************************************************************
+def test_whitespaceSeedsFromPreferences(qapp: QApplication, tmp_path: Path) -> None:
+    """The persisted state seeds the action at startup, without rewriting the file."""
+    settings = StubSettings(Editor=StubEditor(Whitespace=True))
+    window = _window(tmp_path, settings)
+    assert window.ui.actionWhitespace.isChecked()
+    assert not settings.saved  # the startup seed must not rewrite the file
+    window.close()
+
+
+# ******************************************************************************
 def test_openPathSavesThroughTheDocument(qapp: QApplication, tmp_path: Path) -> None:
     source = tmp_path / "note.txt"
     source.write_text("سلام", encoding="utf-8")
@@ -274,6 +298,7 @@ EXPECTED_ACTIONS: dict[str, tuple[str, str, bool, bool]] = {
     "actionSpellChecker": ("&Spell Checker", "F5", True, True),
     "actionAssistMode": ("&Assist Mode", "F6", True, True),
     "actionLineNumbers": ("Line &Numbers", "", True, True),
+    "actionWhitespace": ("&Whitespace", "", True, False),
     "actionAutoEnveloping": ("Auto &Enveloping", "", True, True),
     "actionProofread": ("&Proofread", "", False, False),
     "actionAbout": ("&About", "F1", False, False),
@@ -303,6 +328,7 @@ EXPECTED_TOOLTIPS: dict[str, str] = {
     "actionSpellChecker": "Spell Checker [F5]\nShow/Hide spell checker feedback",
     "actionAssistMode": "Assist Mode [F6]\nEnable/Disable real-time roman substitution",
     "actionLineNumbers": "Line Numbers\nShow/Hide line-numbers",
+    "actionWhitespace": "Whitespace\nShow/Hide whitespace marks",
     "actionAutoEnveloping": "Auto Enveloping\nEnable/Disable selection enveloping by character",
     "actionProofread": "Proofread\nShow proofreading dialog box",
     "actionAbout": "About [F1]\nShow Mollana's about dialog box",
@@ -335,6 +361,7 @@ ICON_NAMES: dict[str, str] = {
     "actionSpellChecker": "spell-check",
     "actionAssistMode": "assist",
     "actionLineNumbers": "line-numbers",
+    "actionWhitespace": "whitespace",
     "actionAutoEnveloping": "enveloping",
     "actionProofread": "proofread",
     "actionAbout": "about",
@@ -386,6 +413,7 @@ class StubEditor:
     LineNumbers = True
     AutoEnveloping = True
     WordWrap = True
+    Whitespace = False
     RegionWash = True
     Style = EditorStyles.Plain
 
@@ -626,6 +654,7 @@ def test_menusAndToolbarKeepTheirContract(qapp: QApplication, tmp_path: Path) ->
         "actionUrduKeyboard",
         "-",
         "actionLineNumbers",
+        "actionWhitespace",
     ]
     assert _menuEntries(window.ui.menuFormat) == [
         "actionWordWrap",
@@ -661,6 +690,7 @@ def test_menusAndToolbarKeepTheirContract(qapp: QApplication, tmp_path: Path) ->
         "actionAssistMode",
         "actionAutoEnveloping",
         "actionLineNumbers",
+        "actionWhitespace",
         "actionProofread",
     ]
 
@@ -804,10 +834,12 @@ def test_aboutBoxCreditsTheIconSets(
         '<a href="https://github.com/microsoft/fluentui-system-icons">'
         "Fluent UI System Icons</a>"
     )
+    mdiLink = '<a href="https://pictogrammers.com/library/mdi/">Material Design Icons</a>'
     credits = (
         '<a href="https://phosphoricons.com">Phosphor Icons</a>',
         '<a href="https://energyicons.com">Energy Icons</a>',
         fluentLink,
+        mdiLink,
     )
     assert all(any(credit in text for text in captured) for credit in credits)
     assert all("Oxygen" not in text for text in captured)

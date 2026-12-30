@@ -338,6 +338,14 @@ class MainWindowUi:
             checkable=True,
             checked=True,
         )
+        self.actionWhitespace = _makeAction(
+            window,
+            "actionWhitespace",
+            "&Whitespace",
+            iconName="whitespace",
+            description="Show/Hide whitespace marks",
+            checkable=True,
+        )
         self.actionAutoEnveloping = _makeAction(
             window,
             "actionAutoEnveloping",
@@ -435,6 +443,7 @@ class MainWindowUi:
 
         self.menuView.addSeparator()
         self.menuView.addAction(self.actionLineNumbers)
+        self.menuView.addAction(self.actionWhitespace)
 
         self.menuFile.addAction(self.actionNew)
         self.menuFile.addAction(self.actionOpen)
@@ -493,6 +502,7 @@ class MainWindowUi:
         self.formatToolBar.addAction(self.actionAssistMode)
         self.formatToolBar.addAction(self.actionAutoEnveloping)
         self.formatToolBar.addAction(self.actionLineNumbers)
+        self.formatToolBar.addAction(self.actionWhitespace)
         self.formatToolBar.addAction(self.actionProofread)
 
     # **************************************************************************

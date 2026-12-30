@@ -85,6 +85,7 @@ class MainWindow(QMainWindow):
         self.ui.actionLineNumbers.setChecked(self.settings.Editor.LineNumbers)
         self.ui.actionAutoEnveloping.setChecked(self.settings.Editor.AutoEnveloping)
         self.ui.actionWordWrap.setChecked(self.settings.Editor.WordWrap)
+        self.ui.actionWhitespace.setChecked(self.settings.Editor.Whitespace)
         self.autoSaveTimer = QTimer(self)
         self.autoSaveTimer.setInterval(self.settings.Main.AutoSaveInterval * 60_000)
         self.autoSaveTimer.timeout.connect(self.onAutoSave)
@@ -144,6 +145,7 @@ class MainWindow(QMainWindow):
         ui.actionAssistMode.toggled.connect(self.onAssistMode)
         ui.actionLineNumbers.toggled.connect(self.onLineNumbers)
         ui.actionAutoEnveloping.toggled.connect(self.onAutoEnveloping)
+        ui.actionWhitespace.toggled.connect(self.onWhitespace)
         ui.actionProofread.triggered.connect(self.onProofread)
 
         ui.lblSpellCheck.clicked.connect(self.onSpellCheckClicked)
@@ -850,6 +852,16 @@ class MainWindow(QMainWindow):
         self.settings.save()
 
     # **************************************************************************
+    def onWhitespace(self, enabled: bool) -> None:
+        """Remember the whitespace-mark toggle.
+
+        PyRaya does not render whitespace yet; when it does, the open editors
+        follow from here, and newly opened documents from ``openDocument``.
+        """
+        self.settings.Editor.Whitespace = enabled
+        self.settings.save()
+
+    # **************************************************************************
     def onSpellChecker(self, enabled: bool) -> None:
         """Apply the spell-check toggle to every open editor."""
         self.ui.tbwEditors.setSpellCheckEnabled(enabled)
@@ -938,12 +950,14 @@ class MainWindow(QMainWindow):
             applyTheme(application, self.settings.Main.Theme)
         self._editorTypeface = resolveTypeface(self.settings.Editor)
         self.ui.tbwEditors.applyTypeface(*self._editorTypeface)
-        # The line-number, auto-enveloping, and word-wrap preferences apply
-        # live: settling them through the dialog flips the action, whose
-        # toggle drives the editors and persists the change.
+        # The line-number, auto-enveloping, word-wrap, and whitespace
+        # preferences apply live: settling them through the dialog flips the
+        # action, whose toggle drives the editors — whitespace once PyRaya
+        # renders marks — and persists the change.
         self.ui.actionLineNumbers.setChecked(self.settings.Editor.LineNumbers)
         self.ui.actionAutoEnveloping.setChecked(self.settings.Editor.AutoEnveloping)
         self.ui.actionWordWrap.setChecked(self.settings.Editor.WordWrap)
+        self.ui.actionWhitespace.setChecked(self.settings.Editor.Whitespace)
         self._applyEditorPreferences()
         getLogger().setLevel(self.settings.Main.LogLevel)
 
@@ -1044,7 +1058,9 @@ class MainWindow(QMainWindow):
             '<a href="https://phosphoricons.com">Phosphor Icons</a>, '
             '<a href="https://energyicons.com">Energy Icons</a>, and '
             '<a href="https://github.com/microsoft/fluentui-system-icons">'
-            "Fluent UI System Icons</a>, licensed under the MIT License.</li>"
+            "Fluent UI System Icons</a>, licensed under the MIT License, and "
+            '<a href="https://pictogrammers.com/library/mdi/">Material Design '
+            "Icons</a>, licensed under the Apache 2.0 License.</li>"
             "</ul>",
         )
 

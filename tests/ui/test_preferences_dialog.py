@@ -82,6 +82,7 @@ def test_dialogSeedsFromSettings(qapp: QApplication, tmp_path: Path) -> None:
         settings.Editor.LineNumbers = False
         settings.Editor.AutoEnveloping = False
         settings.Editor.WordWrap = False
+        settings.Editor.Whitespace = True
         settings.Editor.RegionWash = False
         settings.Editor.Style = EditorStyles.Notebook
 
@@ -122,6 +123,9 @@ def test_dialogSeedsFromSettings(qapp: QApplication, tmp_path: Path) -> None:
             wordWrapCheck = dialog.findChild(QCheckBox, "fieldWordWrap")
             assert wordWrapCheck is not None
             assert wordWrapCheck.isChecked() is False
+            whitespaceCheck = dialog.findChild(QCheckBox, "fieldWhitespace")
+            assert whitespaceCheck is not None
+            assert whitespaceCheck.isChecked() is True
         finally:
             dialog.deleteLater()
 
@@ -193,6 +197,9 @@ def test_okWritesBackAndSaves(qapp: QApplication, tmp_path: Path) -> None:
             wordWrapCheck = dialog.findChild(QCheckBox, "fieldWordWrap")
             assert wordWrapCheck is not None
             wordWrapCheck.setChecked(False)
+            whitespaceCheck = dialog.findChild(QCheckBox, "fieldWhitespace")
+            assert whitespaceCheck is not None
+            whitespaceCheck.setChecked(True)
 
             dialog.accept()
 
@@ -205,6 +212,7 @@ def test_okWritesBackAndSaves(qapp: QApplication, tmp_path: Path) -> None:
             assert settings.Editor.LineNumbers is False
             assert settings.Editor.AutoEnveloping is False
             assert settings.Editor.WordWrap is False
+            assert settings.Editor.Whitespace is True
             assert settings.Editor.RegionWash is False
             assert settings.Editor.Style is EditorStyles.Notebook
             data = tomllib.loads(source.tomlFile.read_text(encoding="utf-8"))
@@ -212,6 +220,7 @@ def test_okWritesBackAndSaves(qapp: QApplication, tmp_path: Path) -> None:
             assert data["Editor"]["LineNumbers"] is False
             assert data["Editor"]["AutoEnveloping"] is False
             assert data["Editor"]["WordWrap"] is False
+            assert data["Editor"]["Whitespace"] is True
             assert data["Editor"]["RegionWash"] is False
             assert data["Editor"]["Style"] == "Notebook"
         finally:
