@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 from pyraya import PyRaya
-from PySide6.QtCore import QEvent, QSize, Qt, QTimer
+from PySide6.QtCore import QEvent, QMargins, QSize, Qt, QTimer
 from PySide6.QtGui import (
     QColor,
     QFontDatabase,
@@ -750,6 +750,25 @@ def test_menusAndToolbarKeepTheirContract(qapp: QApplication, tmp_path: Path) ->
         assert window.toolBarArea(toolbar) == Qt.ToolBarArea.TopToolBarArea
         assert not toolbar.isMovable()
         assert toolbar.toolButtonStyle() == Qt.ToolButtonStyle.ToolButtonIconOnly
+    window.close()
+
+
+# ******************************************************************************
+def test_menusKeepTheirItemsTwoPixelsFromTheFrame(qapp: QApplication, tmp_path: Path) -> None:
+    """Every menu insets its items from the frame: Fusion draws the 1px border
+    on the widget's outermost rows, so a margin of 3 leaves a 2px visible gap
+    and no item touches the border."""
+    window = _window(tmp_path)
+    for menu in (
+        window.ui.menuFile,
+        window.ui.menuEdit,
+        window.ui.menuView,
+        window.ui.menuFormat,
+        window.ui.menuHelp,
+        window.recentMenu,
+        window.recentFoldersMenu,
+    ):
+        assert menu.contentsMargins() == QMargins(0, 3, 0, 3)
     window.close()
 
 

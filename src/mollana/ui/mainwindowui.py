@@ -12,7 +12,7 @@ module only builds the window and names its parts.
 """
 
 # ******************************************************************************
-from PySide6.QtCore import QObject, QSize, Qt, Signal
+from PySide6.QtCore import QMargins, QObject, QSize, Qt, Signal
 from PySide6.QtGui import QAction, QIcon, QKeySequence, QMouseEvent, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QDockWidget,
@@ -32,6 +32,11 @@ from mollana.ui.theme import appLogo, icon
 # ******************************************************************************
 STATUS_ICON_SIZE: QSize = QSize(16, 16)
 STATUS_ICON_OPACITY: float = 0.4
+
+# Menus inset their items from the frame: Fusion draws the 1px frame on the
+# widget's outermost rows, so a margin of 3 leaves a 2px visible gap between
+# the border and the first and last item.
+MENU_INSET: QMargins = QMargins(0, 3, 0, 3)
 
 
 # ******************************************************************************
@@ -116,6 +121,7 @@ def _makeMenu(parent: QMenuBar, objectName: str, title: str) -> QMenu:
     menu = QMenu(parent)
     menu.setObjectName(objectName)
     menu.setTitle(title)
+    menu.setContentsMargins(MENU_INSET)
     parent.addAction(menu.menuAction())
     return menu
 

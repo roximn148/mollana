@@ -46,6 +46,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A new View toolbar carries the Line Numbers, Whitespace, and Region
   Highlight buttons — the View menu's toggles — and the Format toolbar
   keeps only the Format menu's actions, so each toolbar mirrors its menu.
+- Menu items no longer touch the menu's border: every menu keeps 2px of
+  spacing above the first item and below the last.
 
 ### Fixed
 

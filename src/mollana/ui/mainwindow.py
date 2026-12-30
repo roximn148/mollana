@@ -38,7 +38,7 @@ from mollana.infra.meta import Rx
 from mollana.infra.settings import RSettings
 from mollana.ui.fonts import editorFont, gutterFont, resolveTypeface
 from mollana.ui.learn_dialog import LearnWordDialog, prefillFor
-from mollana.ui.mainwindowui import MainWindowUi, servicePixmap
+from mollana.ui.mainwindowui import MENU_INSET, MainWindowUi, servicePixmap
 from mollana.ui.preferences_dialog import PreferencesDialog
 from mollana.ui.theme import applyTheme, icon
 
@@ -102,10 +102,12 @@ class MainWindow(QMainWindow):
         )
 
         self.recentFoldersMenu = QMenu(RECENT_FOLDERS_TITLE, self)
+        self.recentFoldersMenu.setContentsMargins(MENU_INSET)
         self.recentFoldersMenu.menuAction().setIcon(icon("open-folder"))
         self.ui.menuFile.insertMenu(self.ui.folderSectionSeparator, self.recentFoldersMenu)
 
         self.recentMenu = QMenu(RECENT_FILES_TITLE, self)
+        self.recentMenu.setContentsMargins(MENU_INSET)
         self.recentMenu.menuAction().setIcon(icon("recent-files"))
         self.ui.menuFile.insertMenu(self.ui.fileSectionSeparator, self.recentMenu)
 
