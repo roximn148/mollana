@@ -71,6 +71,7 @@ class StubEditor:
     FontSize: float = 0.0
     LineNumbers: bool = True
     AutoEnveloping: bool = True
+    WordWrap: bool = True
     RegionWash: bool = True
     Style: EditorStyles = EditorStyles.Plain
 
@@ -159,10 +160,26 @@ def test_wordWrapToggleReachesEveryOpenDocument(qapp: QApplication, tmp_path: Pa
     window.ui.actionWordWrap.setChecked(False)
     assert not first.isLineWrapEnabled()
     assert not second.isLineWrapEnabled()
+    assert window.settings.Editor.WordWrap is False
+    assert window.settings.saved  # the choice was persisted
 
     window.ui.actionWordWrap.setChecked(True)
     assert first.isLineWrapEnabled()
     assert second.isLineWrapEnabled()
+    window.close()
+
+
+# ******************************************************************************
+def test_wordWrapSeedsFromPreferences(qapp: QApplication, tmp_path: Path) -> None:
+    """The persisted state seeds the action at startup, and new documents follow it."""
+    settings = StubSettings(Editor=StubEditor(WordWrap=False))
+    window = _window(tmp_path, settings)
+    assert not window.ui.actionWordWrap.isChecked()
+    assert not settings.saved  # the startup seed must not rewrite the file
+    window.onNew()
+    editor = window.ui.tbwEditors.activeEditor()
+    assert editor is not None
+    assert not editor.isLineWrapEnabled()
     window.close()
 
 
@@ -368,6 +385,7 @@ class StubEditor:
     FontSize = 0.0
     LineNumbers = True
     AutoEnveloping = True
+    WordWrap = True
     RegionWash = True
     Style = EditorStyles.Plain
 

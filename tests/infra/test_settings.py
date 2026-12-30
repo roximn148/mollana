@@ -206,6 +206,7 @@ def test_editorDefaultsSwitchBothFeaturesOn() -> None:
     config = EditorConfig()
     assert config.LineNumbers is True
     assert config.AutoEnveloping is True
+    assert config.WordWrap is True
     assert config.RegionWash is True
     assert config.Style is EditorStyles.Plain
 
@@ -215,13 +216,14 @@ def test_settingsLoadTheEditorValues(tmp_path: Path) -> None:
     source = TomlSource(tomlFile=tmp_path / CONFIG_FILENAME)
     source.tomlFile.write_text(
         "[Editor]\nLineNumbers = false\nAutoEnveloping = false\n"
-        'RegionWash = false\nStyle = "Notebook"\n',
+        'WordWrap = false\nRegionWash = false\nStyle = "Notebook"\n',
         encoding="utf-8",
     )
     with RSettings.change_config_sources(source):
         settings = RSettings()
         assert settings.Editor.LineNumbers is False
         assert settings.Editor.AutoEnveloping is False
+        assert settings.Editor.WordWrap is False
         assert settings.Editor.RegionWash is False
         assert settings.Editor.Style is EditorStyles.Notebook
 
@@ -233,6 +235,7 @@ def test_saveWritesTheEditorValues(tmp_path: Path) -> None:
         settings = RSettings()
         settings.Editor.LineNumbers = False
         settings.Editor.AutoEnveloping = False
+        settings.Editor.WordWrap = False
         settings.Editor.RegionWash = False
         settings.Editor.Style = EditorStyles.Notebook
         settings.save()
@@ -240,6 +243,7 @@ def test_saveWritesTheEditorValues(tmp_path: Path) -> None:
     data = tomllib.loads(source.tomlFile.read_text(encoding="utf-8"))
     assert data["Editor"]["LineNumbers"] is False
     assert data["Editor"]["AutoEnveloping"] is False
+    assert data["Editor"]["WordWrap"] is False
     assert data["Editor"]["RegionWash"] is False
     assert data["Editor"]["Style"] == "Notebook"
 
@@ -254,6 +258,7 @@ def test_loaderResetsAnInvalidEditorValue(tmp_path: Path) -> None:
 
     assert config["Editor"].LineNumbers is True
     assert config["Editor"].AutoEnveloping is True
+    assert config["Editor"].WordWrap is True
     assert config["Editor"].Style is EditorStyles.Plain
 
 

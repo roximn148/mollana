@@ -50,6 +50,7 @@ class StubEditor:
     FontSize: float = 0.0
     LineNumbers: bool = True
     AutoEnveloping: bool = True
+    WordWrap: bool = True
     RegionWash: bool = True
     Style: EditorStyles = EditorStyles.Plain
 

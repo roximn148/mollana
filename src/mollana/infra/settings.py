@@ -123,6 +123,10 @@ class EditorConfig(BaseModel):
             "(a quote, bracket, or guillemet). Default is true"
         ),
     )
+    WordWrap: bool = Field(
+        default=True,
+        description="Wrap long lines at the window edge in every editor. Default is true",
+    )
     RegionWash: bool = Field(
         default=True,
         description="Show the region highlight in the editor. Default is true",

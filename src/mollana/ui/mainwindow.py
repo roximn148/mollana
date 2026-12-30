@@ -84,6 +84,7 @@ class MainWindow(QMainWindow):
         # and a startup sync must not write the file back unchanged.
         self.ui.actionLineNumbers.setChecked(self.settings.Editor.LineNumbers)
         self.ui.actionAutoEnveloping.setChecked(self.settings.Editor.AutoEnveloping)
+        self.ui.actionWordWrap.setChecked(self.settings.Editor.WordWrap)
         self.autoSaveTimer = QTimer(self)
         self.autoSaveTimer.setInterval(self.settings.Main.AutoSaveInterval * 60_000)
         self.autoSaveTimer.timeout.connect(self.onAutoSave)
@@ -843,8 +844,10 @@ class MainWindow(QMainWindow):
     # View and edit
     # **************************************************************************
     def onWordWrap(self, enabled: bool) -> None:
-        """Apply the word-wrap toggle to every open editor."""
+        """Apply the word-wrap toggle to every open editor, and remember it."""
         self.ui.tbwEditors.setLineWrapEnabled(enabled)
+        self.settings.Editor.WordWrap = enabled
+        self.settings.save()
 
     # **************************************************************************
     def onSpellChecker(self, enabled: bool) -> None:
@@ -935,11 +938,12 @@ class MainWindow(QMainWindow):
             applyTheme(application, self.settings.Main.Theme)
         self._editorTypeface = resolveTypeface(self.settings.Editor)
         self.ui.tbwEditors.applyTypeface(*self._editorTypeface)
-        # The line-number and auto-enveloping preferences apply live: settling
-        # them through the dialog flips the action, whose toggle drives the
-        # editors and persists the change.
+        # The line-number, auto-enveloping, and word-wrap preferences apply
+        # live: settling them through the dialog flips the action, whose
+        # toggle drives the editors and persists the change.
         self.ui.actionLineNumbers.setChecked(self.settings.Editor.LineNumbers)
         self.ui.actionAutoEnveloping.setChecked(self.settings.Editor.AutoEnveloping)
+        self.ui.actionWordWrap.setChecked(self.settings.Editor.WordWrap)
         self._applyEditorPreferences()
         getLogger().setLevel(self.settings.Main.LogLevel)
 

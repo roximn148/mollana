@@ -81,6 +81,7 @@ def test_dialogSeedsFromSettings(qapp: QApplication, tmp_path: Path) -> None:
         settings.Keyboard.LearnDlgKbdAlwaysOn = False
         settings.Editor.LineNumbers = False
         settings.Editor.AutoEnveloping = False
+        settings.Editor.WordWrap = False
         settings.Editor.RegionWash = False
         settings.Editor.Style = EditorStyles.Notebook
 
@@ -118,6 +119,9 @@ def test_dialogSeedsFromSettings(qapp: QApplication, tmp_path: Path) -> None:
             autoEnvelopingCheck = dialog.findChild(QCheckBox, "fieldAutoEnveloping")
             assert autoEnvelopingCheck is not None
             assert autoEnvelopingCheck.isChecked() is False
+            wordWrapCheck = dialog.findChild(QCheckBox, "fieldWordWrap")
+            assert wordWrapCheck is not None
+            assert wordWrapCheck.isChecked() is False
         finally:
             dialog.deleteLater()
 
@@ -186,6 +190,9 @@ def test_okWritesBackAndSaves(qapp: QApplication, tmp_path: Path) -> None:
             autoEnvelopingCheck = dialog.findChild(QCheckBox, "fieldAutoEnveloping")
             assert autoEnvelopingCheck is not None
             autoEnvelopingCheck.setChecked(False)
+            wordWrapCheck = dialog.findChild(QCheckBox, "fieldWordWrap")
+            assert wordWrapCheck is not None
+            wordWrapCheck.setChecked(False)
 
             dialog.accept()
 
@@ -197,12 +204,14 @@ def test_okWritesBackAndSaves(qapp: QApplication, tmp_path: Path) -> None:
             assert settings.Keyboard.LearnDlgKbdAlwaysOn is False
             assert settings.Editor.LineNumbers is False
             assert settings.Editor.AutoEnveloping is False
+            assert settings.Editor.WordWrap is False
             assert settings.Editor.RegionWash is False
             assert settings.Editor.Style is EditorStyles.Notebook
             data = tomllib.loads(source.tomlFile.read_text(encoding="utf-8"))
             assert data["Main"]["Theme"] == "HighContrast"
             assert data["Editor"]["LineNumbers"] is False
             assert data["Editor"]["AutoEnveloping"] is False
+            assert data["Editor"]["WordWrap"] is False
             assert data["Editor"]["RegionWash"] is False
             assert data["Editor"]["Style"] == "Notebook"
         finally:
@@ -254,6 +263,7 @@ def test_startupSeedsTheEditorView(qapp: QApplication, tmp_path: Path) -> None:
     with RSettings.change_config_sources(source):
         settings = RSettings()
         settings.Editor.RegionWash = False
+        settings.Editor.WordWrap = False
         settings.Editor.Style = EditorStyles.Notebook
         window = _window(tmp_path, settings)
         try:
@@ -264,6 +274,7 @@ def test_startupSeedsTheEditorView(qapp: QApplication, tmp_path: Path) -> None:
             assert editor.editorStyle() is EditorStyle.Notebook
             assert editor.isGutterEnabled() is True
             assert editor.isAutoWrapEnabled() is True
+            assert editor.isLineWrapEnabled() is False
         finally:
             window.close()
             window.deleteLater()
@@ -285,6 +296,7 @@ def test_acceptedPreferencesApplyLive(qapp: QApplication, tmp_path: Path) -> Non
             settings.Editor.FontSize = 24.0
             settings.Editor.LineNumbers = False
             settings.Editor.AutoEnveloping = False
+            settings.Editor.WordWrap = False
             settings.Editor.RegionWash = False
             settings.Editor.Style = EditorStyles.Notebook
             window.ui.actionPreferences.trigger()
@@ -301,6 +313,9 @@ def test_acceptedPreferencesApplyLive(qapp: QApplication, tmp_path: Path) -> Non
             # the editors follow the settled setting without a restart.
             assert not editor.isGutterEnabled()
             assert not editor.isAutoWrapEnabled()
+            # Word wrap settles live through its action, like its siblings.
+            assert not editor.isLineWrapEnabled()
+            assert not window.ui.actionWordWrap.isChecked()
             # The region wash and the editor style apply live as well — both
             # are view-only switches PyRaya settles without an undo step.
             assert editor.isRegionWashEnabled() is False
