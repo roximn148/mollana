@@ -38,6 +38,9 @@ STATUS_ICON_OPACITY: float = 0.4
 # the border and the first and last item.
 MENU_INSET: QMargins = QMargins(0, 3, 0, 3)
 
+# The position label's placeholder while no document is open.
+STATS_PLACEHOLDER: str = "–:–"
+
 
 # ******************************************************************************
 def servicePixmap(source: QIcon, active: bool) -> QPixmap:
@@ -62,12 +65,11 @@ def servicePixmap(source: QIcon, active: bool) -> QPixmap:
 
 
 # ******************************************************************************
-class ServiceIconLabel(QLabel):
-    """A status-bar service icon that reports its clicks.
+class ClickableLabel(QLabel):
+    """A label that reports its clicks.
 
-    Clicks only count while the icon is enabled, which is the window's way of
-    saying a document is open; the fade still carries the service's on/off
-    state, so a faded icon is the clickable "off" state, not a dead one.
+    Clicks only count while the label is enabled, which is the window's way of
+    saying a document is open.
     """
 
     clicked = Signal()
@@ -77,6 +79,15 @@ class ServiceIconLabel(QLabel):
         if self.isEnabled() and event.button() == Qt.MouseButton.LeftButton:
             self.clicked.emit()
         super().mousePressEvent(event)
+
+
+# ******************************************************************************
+class ServiceIconLabel(ClickableLabel):
+    """A status-bar service icon that reports its clicks.
+
+    The fade still carries the service's on/off state, so a faded icon is the
+    clickable "off" state, not a dead one.
+    """
 
 
 # ******************************************************************************
@@ -526,16 +537,25 @@ class MainWindowUi:
 
     # **************************************************************************
     def _buildStatusBar(self, window: QMainWindow) -> None:
-        """Create the status bar and its right-edge service icons.
+        """Create the status bar and its right-edge widgets.
 
-        The icons report the active editor's spell-check and assist-mode
-        state, and clicking one toggles its service through the matching menu
-        action. They are permanent widgets, so a transient message on the left
-        never covers them, and they start disabled because no document is
-        open yet.
+        The position label reports the active editor's caret as Row:Column and
+        opens the Goto dialog on a click; the icons report the active editor's
+        spell-check and assist-mode state, and clicking one toggles its service
+        through the matching menu action. They are permanent widgets, so a
+        transient message on the left never covers them, and they start
+        disabled because no document is open yet.
         """
         self.statusBar = QStatusBar(window)
         self.statusBar.setObjectName("statusBar")
+
+        self.lblStats = ClickableLabel(self.statusBar)
+        self.lblStats.setObjectName("lblStats")
+        self.lblStats.setToolTip("Go to Line/Character")
+        self.lblStats.setAccessibleName("Go to Line/Character")
+        self.lblStats.setText(STATS_PLACEHOLDER)
+        self.lblStats.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.lblStats.setEnabled(False)
 
         self.iconSpellCheck = icon("spell-check")
         self.iconAssist = icon("assist")
@@ -556,6 +576,7 @@ class MainWindowUi:
         self.lblAssist.setCursor(Qt.CursorShape.PointingHandCursor)
         self.lblAssist.setEnabled(False)
 
+        self.statusBar.addPermanentWidget(self.lblStats)
         self.statusBar.addPermanentWidget(self.lblSpellCheck)
         self.statusBar.addPermanentWidget(self.lblAssist)
         window.setStatusBar(self.statusBar)

@@ -41,6 +41,7 @@ from mollana.infra.settings import EditorStyles, Themes
 from mollana.ui.editor_pane import EditorPane
 from mollana.ui.explorer import FileExplorer
 from mollana.ui.fonts import resolveTypeface
+from mollana.ui.goto_dialog import GotoDialog
 from mollana.ui.keyboard import Density, UrduKeyboardPanel
 from mollana.ui.learn_dialog import LearnWordDialog
 from mollana.ui.mainwindow import MainWindow
@@ -1459,6 +1460,247 @@ def test_closingTheLastTabFadesTheStatusIcons(qapp: QApplication, tmp_path: Path
     window.onTabCloseRequested(0)
     assert not window.ui.lblSpellCheck.isEnabled()
     assert not window.ui.lblAssist.isEnabled()
+    window.close()
+
+
+# ******************************************************************************
+def test_statsLabelShowsTheCaretPosition(qapp: QApplication, tmp_path: Path) -> None:
+    """The status label shows the active editor's Row:Column and follows the caret."""
+    window = _window(tmp_path)
+    stats = window.ui.lblStats
+    assert stats.objectName() == "lblStats"
+    assert stats.toolTip() == "Go to Line/Character"
+    assert stats.accessibleName() == "Go to Line/Character"
+    assert stats.cursor().shape() == Qt.CursorShape.PointingHandCursor
+    # No document is open: the label is disabled and shows a placeholder.
+    assert not stats.isEnabled()
+    assert stats.text() == "–:–"
+
+    window.onNew()
+    editor = window.ui.tbwEditors.activeEditor()
+    assert editor is not None
+    assert stats.isEnabled()
+    assert stats.text() == "1:1"
+
+    editor.setPlainText("alpha\nbeta\ngamma")
+    qapp.processEvents()
+
+    # The caret rests inside "beta", one character in: row 2, column 2.
+    cursor = editor.textCursor()
+    cursor.setPosition(7)
+    editor.setTextCursor(cursor)
+    qapp.processEvents()
+    assert stats.text() == "2:2"
+
+    # Typing at the caret moves the column with it.
+    cursor = editor.textCursor()
+    cursor.insertText("z")
+    editor.setTextCursor(cursor)
+    qapp.processEvents()
+    assert stats.text() == "2:3"
+
+    editor.document().setModified(False)  # the edits dirtied it; close clean
+    window.close()
+
+
+# ******************************************************************************
+def test_statsLabelFollowsTheActiveTab(qapp: QApplication, tmp_path: Path) -> None:
+    """Switching tabs points the label at the incoming editor's caret."""
+    window = _window(tmp_path)
+    window.onNew()
+    first = window.ui.tbwEditors.activeEditor()
+    window.onNew()
+    second = window.ui.tbwEditors.activeEditor()
+    assert first is not None
+    assert second is not None
+    stats = window.ui.lblStats
+
+    first.setPlainText("one\ntwo")
+    second.setPlainText("alpha\nbeta\ngamma")
+    first.document().setModified(False)
+    second.document().setModified(False)
+
+    # The first document's caret rests on its second line while it is in the
+    # background: a background caret must not move the label.
+    cursor = first.textCursor()
+    cursor.setPosition(4)  # start of "two"
+    first.setTextCursor(cursor)
+    qapp.processEvents()
+    assert stats.text() == "1:1"
+
+    window.ui.tbwEditors.setCurrentWidget(first)
+    qapp.processEvents()
+    assert stats.text() == "2:1"
+
+    window.ui.tbwEditors.setCurrentWidget(second)
+    qapp.processEvents()
+    assert stats.text() == "1:1"  # the second document's caret is at its start
+    window.close()
+
+
+# ******************************************************************************
+def test_closingTheLastTabDisablesTheStatsLabel(qapp: QApplication, tmp_path: Path) -> None:
+    """With no document left, the position label falls back to its placeholder."""
+    window = _window(tmp_path)
+    window.onNew()
+    assert window.ui.lblStats.isEnabled()
+
+    window.onTabCloseRequested(0)
+    stats = window.ui.lblStats
+    assert not stats.isEnabled()
+    assert stats.text() == "–:–"
+    window.close()
+
+
+# ******************************************************************************
+def test_gotoMovesTheCaretToTheEnteredPosition(qapp: QApplication, tmp_path: Path) -> None:
+    """A line:column entry lands the caret exactly there, label included."""
+    window = _window(tmp_path)
+    window.onNew()
+    editor = window.ui.tbwEditors.activeEditor()
+    assert editor is not None
+    editor.setPlainText("alpha\nbeta\ngamma")
+    editor.document().setModified(False)
+
+    window.goTo("2:3")
+    cursor = editor.textCursor()
+    assert cursor.blockNumber() == 1
+    assert cursor.position() - cursor.block().position() == 2
+    assert window.ui.lblStats.text() == "2:3"
+    window.close()
+
+
+# ******************************************************************************
+def test_gotoLineOnlyLandsAtTheStartOfTheLine(qapp: QApplication, tmp_path: Path) -> None:
+    """A bare line number moves to that line's beginning."""
+    window = _window(tmp_path)
+    window.onNew()
+    editor = window.ui.tbwEditors.activeEditor()
+    assert editor is not None
+    editor.setPlainText("alpha\nbeta\ngamma")
+    editor.document().setModified(False)
+
+    window.goTo("3")
+    cursor = editor.textCursor()
+    assert cursor.blockNumber() == 2
+    assert cursor.position() - cursor.block().position() == 0
+    window.close()
+
+
+# ******************************************************************************
+def test_gotoBareColumnUsesTheCurrentLine(qapp: QApplication, tmp_path: Path) -> None:
+    """A :column entry keeps the caret's line and moves only its column."""
+    window = _window(tmp_path)
+    window.onNew()
+    editor = window.ui.tbwEditors.activeEditor()
+    assert editor is not None
+    editor.setPlainText("alpha\nbeta\ngamma")
+    editor.document().setModified(False)
+    cursor = editor.textCursor()
+    cursor.setPosition(6)  # start of "beta", row 2
+    editor.setTextCursor(cursor)
+
+    window.goTo(":3")
+    cursor = editor.textCursor()
+    assert cursor.blockNumber() == 1
+    assert cursor.position() - cursor.block().position() == 2  # column 3 of "beta"
+    window.close()
+
+
+# ******************************************************************************
+def test_gotoClampsBeyondTheDocument(qapp: QApplication, tmp_path: Path) -> None:
+    """Entries past the ends clamp to the document's bounds."""
+    window = _window(tmp_path)
+    window.onNew()
+    editor = window.ui.tbwEditors.activeEditor()
+    assert editor is not None
+    editor.setPlainText("alpha\nbeta\ngamma")
+    editor.document().setModified(False)
+
+    # Past the last line and past its last character: the document's end.
+    window.goTo("99:99")
+    cursor = editor.textCursor()
+    assert cursor.blockNumber() == 2
+    assert cursor.position() - cursor.block().position() == 5  # "gamma" holds 5
+
+    # Below the start: the first line's beginning.
+    window.goTo("0:0")
+    cursor = editor.textCursor()
+    assert cursor.blockNumber() == 0
+    assert cursor.position() == 0
+    window.close()
+
+
+# ******************************************************************************
+def test_gotoRejectsUnparseableTextWithoutMoving(qapp: QApplication, tmp_path: Path) -> None:
+    """Text outside the grammar is a no-op: the caret stays where it was."""
+    window = _window(tmp_path)
+    window.onNew()
+    editor = window.ui.tbwEditors.activeEditor()
+    assert editor is not None
+    editor.setPlainText("alpha\nbeta\ngamma")
+    editor.document().setModified(False)
+    cursor = editor.textCursor()
+    cursor.setPosition(7)
+    editor.setTextCursor(cursor)
+
+    for text in ("", "abc", "12:", ":", "1:2:3"):
+        window.goTo(text)
+    cursor = editor.textCursor()
+    assert cursor.position() == 7
+    window.close()
+
+
+# ******************************************************************************
+def test_gotoWithoutADocumentIsANoOp(qapp: QApplication, tmp_path: Path) -> None:
+    """Goto on an empty window changes nothing and does not raise."""
+    window = _window(tmp_path)
+    window.goTo("2:3")
+    assert window.ui.lblStats.text() == "–:–"
+    window.close()
+
+
+# ******************************************************************************
+def test_gotoDialogIsAFieldAndTwoButtons(qapp: QApplication) -> None:
+    """The dialog is one field and two buttons; parsing belongs to navigation."""
+    dialog = GotoDialog()
+    assert dialog.windowTitle() == "Goto Line/Character"
+    assert dialog.objectName() == "gotoDialog"
+    field = dialog.editTarget
+    assert field.objectName() == "editTarget"
+    assert field.placeholderText()  # the accepted pattern is hinted at the field
+    field.setText("4:2")
+    assert dialog.targetText() == "4:2"
+    field.setText("  7  ")
+    assert dialog.targetText() == "  7  "  # raw text; navigation strips the whitespace
+    dialog.deleteLater()
+
+
+# ******************************************************************************
+def test_clickingTheStatsLabelRunsGoto(qapp: QApplication, tmp_path: Path, monkeypatch) -> None:
+    """A click opens the dialog, and the dialog's answer moves the caret."""
+    window = _window(tmp_path)
+    window.onNew()
+    editor = window.ui.tbwEditors.activeEditor()
+    assert editor is not None
+    editor.setPlainText("alpha\nbeta\ngamma")
+    editor.document().setModified(False)
+
+    class StubDialog:
+        def __init__(self, parent=None) -> None:
+            self._text = "2:3"
+
+        def exec(self) -> QDialog.DialogCode:
+            return QDialog.DialogCode.Accepted
+
+        def targetText(self) -> str:
+            return self._text
+
+    monkeypatch.setattr("mollana.ui.mainwindow.GotoDialog", StubDialog)
+    QTest.mouseClick(window.ui.lblStats, Qt.MouseButton.LeftButton)
+    cursor = editor.textCursor()
+    assert cursor.blockNumber() == 1
+    assert cursor.position() - cursor.block().position() == 2
     window.close()
 
 

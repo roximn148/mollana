@@ -39,6 +39,7 @@ src/mollana/
 │   ├── document.py         # identity, untitled flag, dirty flag, encoding/newline; never the text
 │   ├── session.py          # open documents + active index; optional Folder
 │   ├── folder.py           # .mollana/workspace.toml — the live session record
+│   ├── navigation.py       # Goto grammar: parse line/column, clamp to bounds
 │   ├── dictionaries.py     # user dictionary store + catalogue
 │   └── recent.py           # bounded MRU list
 ├── infra/
@@ -52,6 +53,7 @@ src/mollana/
     ├── explorer.py         # FileExplorer (path field + QTreeView over QFileSystemModel)
     ├── editor_pane.py      # EditorPane (QTabWidget of PyRaya)
     ├── fonts.py            # the editor typeface, resolved once from PyRaya
+    ├── goto_dialog.py      # GotoDialog — the Goto Line/Character entry field
     ├── keyboard.py         # UrduKeyboardPanel + UrduKeyboardDock — one keyboard, typed into the focused widget
     ├── learn_dialog.py     # LearnWordDialog — Add Word entry borrowing the dock's keyboard
     ├── preferences_dialog.py # PreferencesDialog — every setting seeded, written back, saved

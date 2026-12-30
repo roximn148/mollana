@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The View menu gains a Region Highlight toggle that shows or hides the
   region highlight in every editor; its state is saved in preferences
   alongside the existing option.
+- The status bar shows the caret's position as Row:Column. Clicking the
+  label opens the Goto Line/Character dialog, which moves the caret to
+  the line, the column, or both you enter — `12`, `12:5`, or `:5` —
+  clamped to the document's bounds.
 
 ### Changed
 

@@ -31,14 +31,16 @@ from romanalfaz.engine import Vocabulary
 from mollana.editor.dictionaries import DictionaryStore
 from mollana.editor.document import Document
 from mollana.editor.folder import RECOVERY_DIRNAME, Folder
+from mollana.editor.navigation import parse_goto, resolve_goto
 from mollana.editor.recent import RecentFiles, RecentFolders
 from mollana.editor.session import Session
 from mollana.infra.logging import getLogger
 from mollana.infra.meta import Rx
 from mollana.infra.settings import RSettings
 from mollana.ui.fonts import editorFont, gutterFont, resolveTypeface
+from mollana.ui.goto_dialog import GotoDialog
 from mollana.ui.learn_dialog import LearnWordDialog, prefillFor
-from mollana.ui.mainwindowui import MENU_INSET, MainWindowUi, servicePixmap
+from mollana.ui.mainwindowui import MENU_INSET, STATS_PLACEHOLDER, MainWindowUi, servicePixmap
 from mollana.ui.preferences_dialog import PreferencesDialog
 from mollana.ui.theme import applyTheme, icon
 
@@ -80,6 +82,7 @@ class MainWindow(QMainWindow):
         self._folderWarned = False
         self._restoring = False
         self._closing = False
+        self._statsEditor: PyRaya | None = None
         # Seed the toggle states before wiring: the handlers persist on change,
         # and a startup sync must not write the file back unchanged.
         self.ui.actionLineNumbers.setChecked(self.settings.Editor.LineNumbers)
@@ -152,6 +155,7 @@ class MainWindow(QMainWindow):
         ui.actionRegionHighlight.toggled.connect(self.onRegionHighlight)
         ui.actionProofread.triggered.connect(self.onProofread)
 
+        ui.lblStats.clicked.connect(self.onGotoClicked)
         ui.lblSpellCheck.clicked.connect(self.onSpellCheckClicked)
         ui.lblAssist.clicked.connect(self.onAssistModeClicked)
 
@@ -208,6 +212,80 @@ class MainWindow(QMainWindow):
         self.ui.lblAssist.setEnabled(editor is not None)
         self.ui.lblSpellCheck.setPixmap(servicePixmap(self.ui.iconSpellCheck, spell))
         self.ui.lblAssist.setPixmap(servicePixmap(self.ui.iconAssist, assist))
+
+    # **************************************************************************
+    def _rebindStats(self) -> None:
+        """Point the status label's signals at the active editor.
+
+        The label follows the caret and the document, so it listens to the two
+        signals PyRaya itself uses for the same reason: the widget's
+        ``cursorPositionChanged`` for caret moves, and the document's
+        ``contentsChanged`` for edits that shift the caret's row without
+        moving it. PySide6 emits the widget signal argument-free, so both
+        connect to the same no-argument slot.
+        """
+        if self._statsEditor is not None:
+            self._statsEditor.cursorPositionChanged.disconnect(self._updateStats)
+            self._statsEditor.document().contentsChanged.disconnect(self._updateStats)
+            self._statsEditor = None
+        editor = self.ui.tbwEditors.activeEditor()
+        if editor is None:
+            self.ui.lblStats.setEnabled(False)
+            self.ui.lblStats.setText(STATS_PLACEHOLDER)
+            return
+        self._statsEditor = editor
+        self.ui.lblStats.setEnabled(True)
+        editor.cursorPositionChanged.connect(self._updateStats)
+        editor.document().contentsChanged.connect(self._updateStats)
+        self._updateStats()
+
+    # **************************************************************************
+    def _updateStats(self) -> None:
+        """Show the active editor's caret as Row:Column on the status label."""
+        editor = self._statsEditor
+        if editor is None:
+            return
+        cursor = editor.textCursor()
+        row = cursor.blockNumber() + 1
+        column = cursor.position() - cursor.block().position() + 1
+        self.ui.lblStats.setText(f"{row}:{column}")
+
+    # **************************************************************************
+    def onGotoClicked(self) -> None:
+        """Open the Goto dialog and move the caret to the entered position."""
+        if self.ui.tbwEditors.activeEditor() is None:
+            return
+        dialog = GotoDialog(self)
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            self.goTo(dialog.targetText())
+
+    # **************************************************************************
+    def goTo(self, text: str) -> None:
+        """Parse ``text`` and move the active editor's caret to that position.
+
+        Text outside the grammar is a no-op, as is a window without a
+        document. The position clamps to the document's bounds; see
+        :func:`mollana.editor.navigation.resolve_goto`.
+        """
+        editor = self.ui.tbwEditors.activeEditor()
+        if editor is None:
+            return
+        target = parse_goto(text)
+        if target is None:
+            return
+        document = editor.document()
+        line, column = resolve_goto(
+            target,
+            block_count=document.blockCount(),
+            current_line=editor.textCursor().blockNumber() + 1,
+            line_length=lambda number: len(document.findBlockByNumber(number - 1).text()),
+        )
+        block = document.findBlockByNumber(line - 1)
+        cursor = editor.textCursor()
+        cursor.setPosition(block.position() + column - 1)
+        editor.setTextCursor(cursor)
+        editor.ensureCursorVisible()
+        editor.setFocus()
 
     # **************************************************************************
     def _loadActiveDictionary(self, editor: PyRaya) -> None:
@@ -443,6 +521,7 @@ class MainWindow(QMainWindow):
                 self._saveFolder()
         self._refreshProofreadAction()
         self._updateTitle()
+        self._rebindStats()
 
     # **************************************************************************
     def onTabMoved(self, fromIndex: int, toIndex: int) -> None:
