@@ -327,7 +327,9 @@ def test_acceptedPreferencesApplyLive(qapp: QApplication, tmp_path: Path) -> Non
             assert not window.ui.actionWordWrap.isChecked()
             # The region wash and the editor style apply live as well — both
             # are view-only switches PyRaya settles without an undo step.
+            # The region wash settles through its action, like word wrap.
             assert editor.isRegionWashEnabled() is False
+            assert not window.ui.actionRegionHighlight.isChecked()
             assert editor.editorStyle() is EditorStyle.Notebook
             assert not window.ui.actionLineNumbers.isChecked()
             assert not window.ui.actionAutoEnveloping.isChecked()

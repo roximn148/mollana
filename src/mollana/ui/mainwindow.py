@@ -86,6 +86,7 @@ class MainWindow(QMainWindow):
         self.ui.actionAutoEnveloping.setChecked(self.settings.Editor.AutoEnveloping)
         self.ui.actionWordWrap.setChecked(self.settings.Editor.WordWrap)
         self.ui.actionWhitespace.setChecked(self.settings.Editor.Whitespace)
+        self.ui.actionRegionHighlight.setChecked(self.settings.Editor.RegionWash)
         self.autoSaveTimer = QTimer(self)
         self.autoSaveTimer.setInterval(self.settings.Main.AutoSaveInterval * 60_000)
         self.autoSaveTimer.timeout.connect(self.onAutoSave)
@@ -146,6 +147,7 @@ class MainWindow(QMainWindow):
         ui.actionLineNumbers.toggled.connect(self.onLineNumbers)
         ui.actionAutoEnveloping.toggled.connect(self.onAutoEnveloping)
         ui.actionWhitespace.toggled.connect(self.onWhitespace)
+        ui.actionRegionHighlight.toggled.connect(self.onRegionHighlight)
         ui.actionProofread.triggered.connect(self.onProofread)
 
         ui.lblSpellCheck.clicked.connect(self.onSpellCheckClicked)
@@ -168,7 +170,7 @@ class MainWindow(QMainWindow):
         editor.setGutterFont(gutterFont(*self._editorTypeface))
         editor.setGutterEnabled(self.ui.actionLineNumbers.isChecked())
         editor.setAutoWrapEnabled(self.ui.actionAutoEnveloping.isChecked())
-        editor.setRegionWashEnabled(self.settings.Editor.RegionWash)
+        editor.setRegionWashEnabled(self.ui.actionRegionHighlight.isChecked())
         editor.setEditorStyle(EditorStyle[self.settings.Editor.Style.name])
         editor.setAddWordHandler(self.openLearnDialog)
         self._loadActiveDictionary(editor)
@@ -862,6 +864,13 @@ class MainWindow(QMainWindow):
         self.settings.save()
 
     # **************************************************************************
+    def onRegionHighlight(self, enabled: bool) -> None:
+        """Apply the region-highlight toggle to every open editor, and remember it."""
+        self.ui.tbwEditors.setRegionWashEnabled(enabled)
+        self.settings.Editor.RegionWash = enabled
+        self.settings.save()
+
+    # **************************************************************************
     def onSpellChecker(self, enabled: bool) -> None:
         """Apply the spell-check toggle to every open editor."""
         self.ui.tbwEditors.setSpellCheckEnabled(enabled)
@@ -950,27 +959,27 @@ class MainWindow(QMainWindow):
             applyTheme(application, self.settings.Main.Theme)
         self._editorTypeface = resolveTypeface(self.settings.Editor)
         self.ui.tbwEditors.applyTypeface(*self._editorTypeface)
-        # The line-number, auto-enveloping, word-wrap, and whitespace
-        # preferences apply live: settling them through the dialog flips the
-        # action, whose toggle drives the editors — whitespace once PyRaya
-        # renders marks — and persists the change.
+        # The line-number, auto-enveloping, word-wrap, whitespace, and
+        # region-highlight preferences apply live: settling them through the
+        # dialog flips the action, whose toggle drives the editors —
+        # whitespace once PyRaya renders marks — and persists the change.
         self.ui.actionLineNumbers.setChecked(self.settings.Editor.LineNumbers)
         self.ui.actionAutoEnveloping.setChecked(self.settings.Editor.AutoEnveloping)
         self.ui.actionWordWrap.setChecked(self.settings.Editor.WordWrap)
         self.ui.actionWhitespace.setChecked(self.settings.Editor.Whitespace)
+        self.ui.actionRegionHighlight.setChecked(self.settings.Editor.RegionWash)
         self._applyEditorPreferences()
         getLogger().setLevel(self.settings.Main.LogLevel)
 
     # **************************************************************************
     def _applyEditorPreferences(self) -> None:
-        """Apply the view-only editor switches to every open editor.
+        """Apply the view-only editor style to every open editor.
 
-        The region wash and the editor style are view-only PyRaya switches —
-        no undo step, no modified flag — so the editing flows never see them.
-        The style enum is mirrored in the settings (infra stays Qt-free);
-        PyRaya's own enum is reached by member name.
+        The editor style is a view-only PyRaya switch — no undo step, no
+        modified flag — so the editing flows never see it. The style enum is
+        mirrored in the settings (infra stays Qt-free); PyRaya's own enum is
+        reached by member name.
         """
-        self.ui.tbwEditors.setRegionWashEnabled(self.settings.Editor.RegionWash)
         self.ui.tbwEditors.setEditorStyle(EditorStyle[self.settings.Editor.Style.name])
 
     # **************************************************************************

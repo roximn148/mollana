@@ -208,6 +208,44 @@ def test_whitespaceSeedsFromPreferences(qapp: QApplication, tmp_path: Path) -> N
 
 
 # ******************************************************************************
+def test_regionHighlightToggleReachesEveryOpenDocument(qapp: QApplication, tmp_path: Path) -> None:
+    """Toggling the action shows or hides the region highlight in every open
+    editor, not just the active one, and remembers the choice."""
+    window = _window(tmp_path)
+    window.onNew()
+    first = window.ui.tbwEditors.activeEditor()
+    window.onNew()
+    second = window.ui.tbwEditors.activeEditor()
+    assert first is not None
+    assert second is not None
+
+    window.ui.actionRegionHighlight.setChecked(False)
+    assert not first.isRegionWashEnabled()
+    assert not second.isRegionWashEnabled()
+    assert window.settings.Editor.RegionWash is False
+    assert window.settings.saved  # the choice was persisted
+
+    window.ui.actionRegionHighlight.setChecked(True)
+    assert first.isRegionWashEnabled()
+    assert second.isRegionWashEnabled()
+    window.close()
+
+
+# ******************************************************************************
+def test_regionHighlightSeedsFromPreferences(qapp: QApplication, tmp_path: Path) -> None:
+    """The persisted state seeds the action at startup, and new documents follow it."""
+    settings = StubSettings(Editor=StubEditor(RegionWash=False))
+    window = _window(tmp_path, settings)
+    assert not window.ui.actionRegionHighlight.isChecked()
+    assert not settings.saved  # the startup seed must not rewrite the file
+    window.onNew()
+    editor = window.ui.tbwEditors.activeEditor()
+    assert editor is not None
+    assert not editor.isRegionWashEnabled()
+    window.close()
+
+
+# ******************************************************************************
 def test_openPathSavesThroughTheDocument(qapp: QApplication, tmp_path: Path) -> None:
     source = tmp_path / "note.txt"
     source.write_text("سلام", encoding="utf-8")
@@ -299,6 +337,7 @@ EXPECTED_ACTIONS: dict[str, tuple[str, str, bool, bool]] = {
     "actionAssistMode": ("&Assist Mode", "F6", True, True),
     "actionLineNumbers": ("Line &Numbers", "", True, True),
     "actionWhitespace": ("&Whitespace", "", True, False),
+    "actionRegionHighlight": ("Region &Highlight", "", True, True),
     "actionAutoEnveloping": ("Auto &Enveloping", "", True, True),
     "actionProofread": ("&Proofread", "", False, False),
     "actionAbout": ("&About", "F1", False, False),
@@ -329,6 +368,7 @@ EXPECTED_TOOLTIPS: dict[str, str] = {
     "actionAssistMode": "Assist Mode [F6]\nEnable/Disable real-time roman substitution",
     "actionLineNumbers": "Line Numbers\nShow/Hide line-numbers",
     "actionWhitespace": "Whitespace\nShow/Hide whitespace marks",
+    "actionRegionHighlight": "Region Highlight\nShow/Hide the region highlight",
     "actionAutoEnveloping": "Auto Enveloping\nEnable/Disable selection enveloping by character",
     "actionProofread": "Proofread\nShow proofreading dialog box",
     "actionAbout": "About [F1]\nShow Mollana's about dialog box",
@@ -362,6 +402,7 @@ ICON_NAMES: dict[str, str] = {
     "actionAssistMode": "assist",
     "actionLineNumbers": "line-numbers",
     "actionWhitespace": "whitespace",
+    "actionRegionHighlight": "region-highlight",
     "actionAutoEnveloping": "enveloping",
     "actionProofread": "proofread",
     "actionAbout": "about",
@@ -655,6 +696,7 @@ def test_menusAndToolbarKeepTheirContract(qapp: QApplication, tmp_path: Path) ->
         "-",
         "actionLineNumbers",
         "actionWhitespace",
+        "actionRegionHighlight",
     ]
     assert _menuEntries(window.ui.menuFormat) == [
         "actionWordWrap",
@@ -691,6 +733,7 @@ def test_menusAndToolbarKeepTheirContract(qapp: QApplication, tmp_path: Path) ->
         "actionAutoEnveloping",
         "actionLineNumbers",
         "actionWhitespace",
+        "actionRegionHighlight",
         "actionProofread",
     ]
 

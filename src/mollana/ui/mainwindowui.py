@@ -346,6 +346,15 @@ class MainWindowUi:
             description="Show/Hide whitespace marks",
             checkable=True,
         )
+        self.actionRegionHighlight = _makeAction(
+            window,
+            "actionRegionHighlight",
+            "Region &Highlight",
+            iconName="region-highlight",
+            description="Show/Hide the region highlight",
+            checkable=True,
+            checked=True,
+        )
         self.actionAutoEnveloping = _makeAction(
             window,
             "actionAutoEnveloping",
@@ -444,6 +453,7 @@ class MainWindowUi:
         self.menuView.addSeparator()
         self.menuView.addAction(self.actionLineNumbers)
         self.menuView.addAction(self.actionWhitespace)
+        self.menuView.addAction(self.actionRegionHighlight)
 
         self.menuFile.addAction(self.actionNew)
         self.menuFile.addAction(self.actionOpen)
@@ -503,6 +513,7 @@ class MainWindowUi:
         self.formatToolBar.addAction(self.actionAutoEnveloping)
         self.formatToolBar.addAction(self.actionLineNumbers)
         self.formatToolBar.addAction(self.actionWhitespace)
+        self.formatToolBar.addAction(self.actionRegionHighlight)
         self.formatToolBar.addAction(self.actionProofread)
 
     # **************************************************************************

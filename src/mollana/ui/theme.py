@@ -66,6 +66,7 @@ ICON_CATALOGUE: dict[str, str] = {
     "assist": "globe",
     "line-numbers": "list-numbers",
     "whitespace": "format-pilcrow",
+    "region-highlight": "highlight-24-regular",
     "enveloping": "quotes",
     "about": "info",
     "file-tree": "tree-view",
