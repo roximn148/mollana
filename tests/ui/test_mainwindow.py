@@ -1739,12 +1739,12 @@ def test_gotoActionRunsGoto(qapp: QApplication, tmp_path: Path, monkeypatch) -> 
 
 
 # ******************************************************************************
-def test_gotoDialogOpensAtTwiceItsNaturalSize(qapp: QApplication) -> None:
-    """The dialog opens at twice the size its contents need."""
+def test_gotoDialogOpensAtTwiceTheNaturalWidth(qapp: QApplication) -> None:
+    """The dialog opens twice as wide as its contents need, at the natural height."""
     dialog = GotoDialog()
     natural = dialog.sizeHint()
     assert dialog.width() == 2 * natural.width()
-    assert dialog.height() == 2 * natural.height()
+    assert dialog.height() == natural.height()
     dialog.deleteLater()
 
 

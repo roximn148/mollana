@@ -52,9 +52,10 @@ class GotoDialog(QDialog):
         layout.addWidget(self.editTarget)
         layout.addWidget(self.buttonBox)
 
-        # The dialog opens at twice the size its contents need.
+        # The dialog opens twice as wide as its contents need, at the
+        # natural height.
         hint = self.sizeHint()
-        self.resize(hint.width() * 2, hint.height() * 2)
+        self.resize(hint.width() * 2, hint.height())
 
     # **************************************************************************
     def targetText(self) -> str:
