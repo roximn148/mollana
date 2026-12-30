@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   label opens the Goto Line/Character dialog, which moves the caret to
   the line, the column, or both you enter — `12`, `12:5`, or `:5` —
   clamped to the document's bounds.
+- The Edit menu gains a Goto Line/Character entry (Ctrl+G) that opens
+  the same dialog.
 
 ### Changed
 

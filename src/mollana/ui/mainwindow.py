@@ -145,6 +145,7 @@ class MainWindow(QMainWindow):
         ui.actionReplace.triggered.connect(self.onReplace)
         ui.actionFindNext.triggered.connect(lambda: self._callFindWidget("findNext"))
         ui.actionFindPrev.triggered.connect(lambda: self._callFindWidget("findPrev"))
+        ui.actionGoto.triggered.connect(self.onGotoClicked)
 
         ui.actionWordWrap.toggled.connect(self.onWordWrap)
         ui.actionSpellChecker.toggled.connect(self.onSpellChecker)

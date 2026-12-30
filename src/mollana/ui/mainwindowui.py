@@ -16,6 +16,7 @@ from PySide6.QtCore import QMargins, QObject, QSize, Qt, Signal
 from PySide6.QtGui import QAction, QIcon, QKeySequence, QMouseEvent, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QDockWidget,
+    QFrame,
     QLabel,
     QMainWindow,
     QMenu,
@@ -317,6 +318,14 @@ class MainWindowUi:
             shortcut="Ctrl+H",
             description="Find and replace text in the document",
         )
+        self.actionGoto = _makeAction(
+            window,
+            "actionGoto",
+            "&Goto Line/Character",
+            iconName="goto",
+            shortcut="Ctrl+G",
+            description="Move the caret to a line, column, or both",
+        )
         self.actionWordWrap = _makeAction(
             window,
             "actionWordWrap",
@@ -497,6 +506,8 @@ class MainWindowUi:
         self.menuEdit.addAction(self.actionFindNext)
         self.menuEdit.addAction(self.actionFindPrev)
         self.menuEdit.addAction(self.actionReplace)
+        self.menuEdit.addSeparator()
+        self.menuEdit.addAction(self.actionGoto)
 
         self.menuFormat.addAction(self.actionWordWrap)
         self.menuFormat.addAction(self.actionSpellChecker)
@@ -554,6 +565,9 @@ class MainWindowUi:
         self.lblStats.setToolTip("Go to Line/Character")
         self.lblStats.setAccessibleName("Go to Line/Character")
         self.lblStats.setText(STATS_PLACEHOLDER)
+        # A sunken frame reads the label as a recessed status indicator.
+        self.lblStats.setFrameShape(QFrame.Shape.Panel)
+        self.lblStats.setFrameShadow(QFrame.Shadow.Sunken)
         self.lblStats.setCursor(Qt.CursorShape.PointingHandCursor)
         self.lblStats.setEnabled(False)
 

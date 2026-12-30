@@ -52,6 +52,10 @@ class GotoDialog(QDialog):
         layout.addWidget(self.editTarget)
         layout.addWidget(self.buttonBox)
 
+        # The dialog opens at twice the size its contents need.
+        hint = self.sizeHint()
+        self.resize(hint.width() * 2, hint.height() * 2)
+
     # **************************************************************************
     def targetText(self) -> str:
         """The raw text the field holds, for the navigation grammar to parse."""

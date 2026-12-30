@@ -76,6 +76,7 @@ ICON_CATALOGUE: dict[str, str] = {
     "clear-recent": "trash",
     "find": "magnifying-glass",
     "replace": "magnifying-glass-plus",
+    "goto": "crosshair",
     "find-prev": "caret-up",
     "find-next": "caret-down",
     "preferences": "gear",

@@ -29,6 +29,7 @@ from PySide6.QtWidgets import (
     QApplication,
     QDialog,
     QDockWidget,
+    QFrame,
     QMenu,
     QMessageBox,
     QWidget,
@@ -333,6 +334,7 @@ EXPECTED_ACTIONS: dict[str, tuple[str, str, bool, bool]] = {
     "actionFindNext": ("Find &Next", "F3", False, False),
     "actionFindPrev": ("Find &Previous", "Shift+F3", False, False),
     "actionReplace": ("Re&place", "Ctrl+H", False, False),
+    "actionGoto": ("&Goto Line/Character", "Ctrl+G", False, False),
     "actionWordWrap": ("Word &Wrap", "", True, True),
     "actionSpellChecker": ("&Spell Checker", "F5", True, True),
     "actionAssistMode": ("&Assist Mode", "F6", True, True),
@@ -364,6 +366,7 @@ EXPECTED_TOOLTIPS: dict[str, str] = {
     "actionFindNext": "Find Next [F3]\nFind the next match",
     "actionFindPrev": "Find Previous [Shift+F3]\nFind the previous match",
     "actionReplace": "Replace [Ctrl+H]\nFind and replace text in the document",
+    "actionGoto": "Goto Line/Character [Ctrl+G]\nMove the caret to a line, column, or both",
     "actionWordWrap": "Word Wrap\nWrap long lines at window edge",
     "actionSpellChecker": "Spell Checker [F5]\nShow/Hide spell checker feedback",
     "actionAssistMode": "Assist Mode [F6]\nEnable/Disable real-time roman substitution",
@@ -396,6 +399,7 @@ ICON_NAMES: dict[str, str] = {
     "actionFindNext": "find-next",
     "actionFindPrev": "find-prev",
     "actionReplace": "replace",
+    "actionGoto": "goto",
     "actionFileExplorer": "file-tree",
     "actionUrduKeyboard": "keyboard",
     "actionWordWrap": "word-wrap",
@@ -691,6 +695,8 @@ def test_menusAndToolbarKeepTheirContract(qapp: QApplication, tmp_path: Path) ->
         "actionFindNext",
         "actionFindPrev",
         "actionReplace",
+        "-",
+        "actionGoto",
     ]
     assert _menuEntries(window.ui.menuView) == [
         "actionFileExplorer",
@@ -1701,6 +1707,54 @@ def test_clickingTheStatsLabelRunsGoto(qapp: QApplication, tmp_path: Path, monke
     cursor = editor.textCursor()
     assert cursor.blockNumber() == 1
     assert cursor.position() - cursor.block().position() == 2
+    window.close()
+
+
+# ******************************************************************************
+def test_gotoActionRunsGoto(qapp: QApplication, tmp_path: Path, monkeypatch) -> None:
+    """The Edit menu entry opens the same dialog as the status-bar label."""
+    window = _window(tmp_path)
+    window.onNew()
+    editor = window.ui.tbwEditors.activeEditor()
+    assert editor is not None
+    editor.setPlainText("alpha\nbeta\ngamma")
+    editor.document().setModified(False)
+
+    class StubDialog:
+        def __init__(self, parent=None) -> None:
+            self._text = "3:1"
+
+        def exec(self) -> QDialog.DialogCode:
+            return QDialog.DialogCode.Accepted
+
+        def targetText(self) -> str:
+            return self._text
+
+    monkeypatch.setattr("mollana.ui.mainwindow.GotoDialog", StubDialog)
+    window.ui.actionGoto.trigger()
+    cursor = editor.textCursor()
+    assert cursor.blockNumber() == 2
+    assert cursor.position() - cursor.block().position() == 0
+    window.close()
+
+
+# ******************************************************************************
+def test_gotoDialogOpensAtTwiceItsNaturalSize(qapp: QApplication) -> None:
+    """The dialog opens at twice the size its contents need."""
+    dialog = GotoDialog()
+    natural = dialog.sizeHint()
+    assert dialog.width() == 2 * natural.width()
+    assert dialog.height() == 2 * natural.height()
+    dialog.deleteLater()
+
+
+# ******************************************************************************
+def test_statsLabelWearsASunkenFrame(qapp: QApplication, tmp_path: Path) -> None:
+    """The position label reads as a recessed status indicator."""
+    window = _window(tmp_path)
+    stats = window.ui.lblStats
+    assert stats.frameShape() == QFrame.Shape.Panel
+    assert stats.frameShadow() == QFrame.Shadow.Sunken
     window.close()
 
 
