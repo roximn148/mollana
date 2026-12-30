@@ -24,10 +24,16 @@ Mollana
 
 Mollana is a desktop, Urdu-first, plain text editor. It streamlines Arabic-script Urdu text entry by using per-word Roman-script input and seamless conversion via a ranked prediction list of the intended word. The conversion is integrated into the natural typing flow to be least intrusive, thanks to automatic word boundary detection.
 
+<p align="center">
+  <img src="docs/img/app-screenshot.jpg" alt="The Mollana window: the Roman word ardo typed into an Urdu document, a candidate list of Urdu words, right-to-left Nastaliq text, Eastern Arabic line numbers" width="720">
+</p>
+
 Status
 ------
 
-It is an open-source project in its alpha phase (version 0.2.0a3), free under the MIT license. You can download it from [GitHub](https://github.com/roximn148/mollana).
+Open source under the MIT license, alpha phase (version 0.2.0a3). The
+per-user Windows installer needs no administrator rights. Download it from
+[GitHub Releases](https://github.com/roximn148/mollana/releases).
 
 Rationale
 ---------
@@ -45,46 +51,45 @@ Features
 
 ### Urdu-first editing
 
-* Type in Roman letters and read in Urdu. As you type, Mollana shows the word you meant; press a space, a period, or any key that ends a word and it lands on the page.
-* Urdu text as it appears in print: paragraphs flow right to left in a Nastaliq/Naskh typeface under the Urdu (Pakistan) locale.
-* Find and replace with match counts, case and whole-word matching, find next and previous (F3 / Shift+F3), and a replace row (Ctrl+H) with Replace and Replace All.
-* Auto Enveloping wraps a selection in matching quotes, brackets or guillemets as you type the opening one.
-* Optional line numbers in Eastern Arabic digits set in the editor's typeface, and word wrap.
+* Type Roman on an English keyboard; Mollana converts each word at natural boundaries and commits it on space or punctuation.
+* Text flows right-to-left in a Nastaliq/Naskh typeface under the Urdu locale.
+* Assist Mode (F6) shows roman hints under the word being edited.
+* A dockable on-screen Urdu keyboard (F2) types into any field.
 
 ### Writing aids
 
-* Misspelled words are underlined against a built-in Urdu dictionary. Learn any word Mollana does not know into a named user dictionary; learned words are saved automatically as you work and survive restarts.
-* Proofread a word or the whole document from the right-click menu or the Format menu and toolbar: the review dialog walks the flagged words one at a time, splits run-together words, suggests corrections, and can learn a word without leaving the review.
-* Assist Mode (F6) shows roman hints under the word being edited.
-* A dockable on-screen Urdu alphabet keyboard (F2) types into whichever field or editor has the caret, including the find bar and the Add Word dialog.
-* The right-click menu acts on the word you clicked.
+* Spell check underlines misspelled words against a built-in Urdu dictionary.
+* Proofread a word or document: the review dialog suggests corrections, splits run-together words, and learns words.
+* Learned words save automatically and survive restarts.
 
-### Files and workspaces
+### Editing and navigation
 
-* Open several files at once in tabs, with a file explorer that docks on either edge and toggles with F8; a read-only field above the tree shows the active folder's full path, ready to copy.
-* Open a folder and Mollana remembers your workspace: the open files, their tab order, the active tab and the caret position. Closing and reopening the folder puts you back where you left off; a folder with no saved tabs opens with the explorer showing.
-* Unsaved drafts survive a crash — they are kept in the folder's private `.mollana` folder until you save them under a real name.
-* Recent-files and recent-folders lists, and a one-time warning when a folder is read-only and the session cannot be saved.
+* Find and replace with match counts, case and whole-word options (F3 / Shift+F3, Ctrl+H).
+* Goto Line/Character (Ctrl+G) from the Edit menu, or by clicking the status-bar position label.
+* Auto enveloping wraps a selection in matching quotes, brackets or guillemets.
+* Line numbers in Eastern Arabic digits, and word wrap.
 
-### Appearance and preferences
+### Files and sessions
 
-* Light, Dark and HighContrast themes colour the whole window — menus, toolbars, editor, keyboard and tooltips — with vector icons tinted to match.
-* Edit, View, and Format toolbars mirror the common menu actions — the View toolbar carrying the Line Numbers, Whitespace, and Region Highlight toggles; status-bar indicators show and toggle spell checking and Assist Mode.
-* A Preferences dialog (File > Preferences, Ctrl+,) sets the theme, editor typeface and size, line numbers, region highlight, editor style, auto enveloping, log level, and the Add Word dialog's keyboard; the choices save to `preferences.toml` and apply live.
+* Tabs with a file explorer that docks on either edge (F8).
+* A folder's session remembers open files, tab order, active tab and caret position.
+* Unsaved drafts survive a crash in the folder's private `.mollana` folder.
+* Recent-files and recent-folders lists.
 
-### Installation
+### Interface and preferences
 
-* A per-user Windows installer that needs no administrator rights, with an optional all-users install from the wizard. The uninstaller can also remove your preferences, dictionaries and logs, if you ask it to.
-* Runs from any working directory.
+* Light, Dark and HighContrast themes.
+* The status bar shows shortcuts to toggle spell checking and Assist Mode.
+* The Preferences dialog (Ctrl+,) sets theme, typeface, size, editor style and more; choices apply live and save to `preferences.toml`.
 
 Developer Section
 -----------------
 
-The editor widget and the transliteration engine are separate packages —
+The editor widget and the transliteration engine are separate packages,
 [`pyraya`](https://pypi.org/project/pyraya/) and
-[`romanalfaz`](https://pypi.org/project/romanalfaz/). This repository is the
-application: the window, the file tree, folder sessions, preferences, and
-dictionaries.
+[`romanalfaz`](https://pypi.org/project/romanalfaz/). This repository is
+the application shell: window, file tree, folder sessions, preferences,
+and dictionaries.
 
 ### Requirements
 
@@ -102,27 +107,18 @@ uv run python -m mollana
 
 Either form works from any directory. Development commands:
 
-| Action                  | Command                              |
-| ----------------------- | ------------------------------------ |
-| Lint                    | `uv run ruff check .`                |
-| Type-check              | `uv run pyrefly check`               |
-| Layer contracts         | `uv run lint-imports`                |
-| Tests                   | `uv run pytest`                      |
+| Action          | Command               |
+| --------------- | --------------------- |
+| Lint            | `uv run ruff check .` |
+| Type-check      | `uv run pyrefly check`|
+| Layer contracts | `uv run lint-imports` |
+| Tests           | `uv run pytest`       |
 
 ### Packaging
 
-Windows builds use PyInstaller (onedir) and Inno Setup 6. Build in this order:
-the installer includes version defines that the freeze step generates from
-`pyproject.toml`.
-
-```bash
-uv run pyinstaller --clean --noconfirm mollana.spec
-```
-
-Then compile `installer/mollana.iss` with Inno Setup, or run
-`scripts\generate-win-setup.bat` to do both steps. The frozen app lands in
-`dist\Mollana\` and the installer in `dist\Mollana-<version>-win64-setup.exe`.
-
+`scripts\generate-win-setup.bat` freezes the app with PyInstaller (onedir)
+and compiles `installer/mollana.iss` with Inno Setup 6. The frozen app lands
+in `dist\Mollana\`, the installer in `dist\Mollana-<version>-win64-setup.exe`.
 
 License
 -------
