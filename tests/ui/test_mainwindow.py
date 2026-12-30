@@ -128,6 +128,45 @@ def test_eachDocumentGetsItsOwnEditor(qapp: QApplication, tmp_path: Path) -> Non
 
 
 # ******************************************************************************
+def test_newDocumentsFollowTheWordWrapAction(qapp: QApplication, tmp_path: Path) -> None:
+    """Every newly opened editor starts with the application-wide wrap state."""
+    window = _window(tmp_path)
+    window.ui.actionWordWrap.setChecked(False)
+    window.onNew()
+    first = window.ui.tbwEditors.activeEditor()
+    assert first is not None
+    assert not first.isLineWrapEnabled()
+    # The open/close cycle must not reset the state: the next document follows it too.
+    window.onTabCloseRequested(0)
+    window.onNew()
+    second = window.ui.tbwEditors.activeEditor()
+    assert second is not None
+    assert not second.isLineWrapEnabled()
+    window.close()
+
+
+# ******************************************************************************
+def test_wordWrapToggleReachesEveryOpenDocument(qapp: QApplication, tmp_path: Path) -> None:
+    """Toggling the action wraps or unwraps every open editor, not just the active one."""
+    window = _window(tmp_path)
+    window.onNew()
+    first = window.ui.tbwEditors.activeEditor()
+    window.onNew()
+    second = window.ui.tbwEditors.activeEditor()
+    assert first is not None
+    assert second is not None
+
+    window.ui.actionWordWrap.setChecked(False)
+    assert not first.isLineWrapEnabled()
+    assert not second.isLineWrapEnabled()
+
+    window.ui.actionWordWrap.setChecked(True)
+    assert first.isLineWrapEnabled()
+    assert second.isLineWrapEnabled()
+    window.close()
+
+
+# ******************************************************************************
 def test_openPathSavesThroughTheDocument(qapp: QApplication, tmp_path: Path) -> None:
     source = tmp_path / "note.txt"
     source.write_text("سلام", encoding="utf-8")

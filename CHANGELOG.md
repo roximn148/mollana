@@ -38,6 +38,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   edge — the first characters stay on screen — and right-aligned or
   centered overflowing lines stay inside the document instead of being
   pushed past its left edge.
+- Word wrap is now application-wide: newly opened documents follow the
+  Word Wrap action's state instead of always starting wrapped, and
+  toggling the action reaches every open document.
 - The roman-input suggestion list no longer loses rows or collapses to
   nothing.
 - Replacing a document's whole text (opening or clearing a file) dismisses

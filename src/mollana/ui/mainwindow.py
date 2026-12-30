@@ -171,6 +171,7 @@ class MainWindow(QMainWindow):
         self._loadActiveDictionary(editor)
         editor.setSpellCheckEnabled(self.ui.actionSpellChecker.isChecked())
         editor.setAssistEnabled(self.ui.actionAssistMode.isChecked())
+        editor.setLineWrapEnabled(self.ui.actionWordWrap.isChecked())
         editor.modificationChanged.connect(
             lambda modified, documentId=document.id: self.onDocumentModified(documentId, modified)
         )
