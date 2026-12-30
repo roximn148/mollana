@@ -22,6 +22,7 @@ import tomlkit
 from confz import BaseConfig, ConfigSource
 from confz.loaders import Loader, register_loader
 from pydantic import BaseModel, DirectoryPath, Field, FilePath, PositiveInt, ValidationError
+from pydantic.fields import FieldInfo
 from strenum import StrEnum
 from tomlkit.exceptions import ConvertError, TOMLKitError
 from tomlkit.items import String, Table
@@ -156,36 +157,31 @@ CONFIG_FILENAME: str = "preferences.toml"
 
 
 # ******************************************************************************
-def _defaultMainTable() -> Table:
-    """Build a ``[Main]`` table holding every field's commented default."""
-    main = tomlkit.table()
-    for fieldName, fieldInfo in MainConfig.model_fields.items():
-        main.add(tomlkit.comment(fieldInfo.description or ""))
-        main.add(fieldName, fieldInfo.get_default(call_default_factory=True))
-        main.add(tomlkit.nl())
-    return main
+def _writeField(table: dict[str, Any], fieldName: str, fieldInfo: FieldInfo, value: Any) -> None:
+    """Write one preference key into ``table``: the single insertion path.
+
+    A key the table already holds is replaced in place, keeping the comment
+    above it; a key the table has never seen is appended with the field's
+    description as its comment and a blank line after it, matching the layout
+    of a generated table.
+    """
+    if fieldName in table:
+        table[fieldName] = value
+        return
+    tomlTable = cast(Table, table)
+    tomlTable.add(tomlkit.comment(fieldInfo.description or ""))
+    tomlTable.add(fieldName, value)
+    tomlTable.add(tomlkit.nl())
 
 
 # ******************************************************************************
-def _defaultEditorTable() -> Table:
-    """Build an ``[Editor]`` table holding every field's commented default."""
-    editor = tomlkit.table()
-    for fieldName, fieldInfo in EditorConfig.model_fields.items():
-        editor.add(tomlkit.comment(fieldInfo.description or ""))
-        editor.add(fieldName, fieldInfo.get_default(call_default_factory=True))
-        editor.add(tomlkit.nl())
-    return editor
-
-
-# ******************************************************************************
-def _defaultKeyboardTable() -> Table:
-    """Build a ``[Keyboard]`` table holding every field's commented default."""
-    keyboard = tomlkit.table()
-    for fieldName, fieldInfo in KeyboardConfig.model_fields.items():
-        keyboard.add(tomlkit.comment(fieldInfo.description or ""))
-        keyboard.add(fieldName, fieldInfo.get_default(call_default_factory=True))
-        keyboard.add(tomlkit.nl())
-    return keyboard
+def _defaultTable(model: type[BaseModel]) -> Table:
+    """Build a table holding every field of ``model`` as a commented default."""
+    table = tomlkit.table()
+    for fieldName, fieldInfo in model.model_fields.items():
+        default = fieldInfo.get_default(call_default_factory=True)
+        _writeField(table, fieldName, fieldInfo, default)
+    return table
 
 
 # ******************************************************************************
@@ -198,9 +194,9 @@ def _createConfigToml() -> tomlkit.TOMLDocument:
     tdoc.add(tomlkit.comment(f"{Rx.ApplicationName} Preferences"))
     tdoc.add(tomlkit.comment(f"Application version: {Rx.ApplicationVersion!s}"))
     tdoc.add(tomlkit.nl())
-    tdoc["Main"] = _defaultMainTable()
-    tdoc["Editor"] = _defaultEditorTable()
-    tdoc["Keyboard"] = _defaultKeyboardTable()
+    tdoc["Main"] = _defaultTable(MainConfig)
+    tdoc["Editor"] = _defaultTable(EditorConfig)
+    tdoc["Keyboard"] = _defaultTable(KeyboardConfig)
     tdoc.add(separator)
 
     return tdoc
@@ -210,7 +206,7 @@ def _createConfigToml() -> tomlkit.TOMLDocument:
 def _mainTable(tdoc: tomlkit.TOMLDocument) -> dict[str, Any]:
     """Return ``tdoc``'s ``[Main]`` table, creating it when absent."""
     if "Main" not in tdoc:
-        tdoc["Main"] = _defaultMainTable()
+        tdoc["Main"] = _defaultTable(MainConfig)
     return cast(dict[str, Any], tdoc["Main"])
 
 
@@ -218,7 +214,7 @@ def _mainTable(tdoc: tomlkit.TOMLDocument) -> dict[str, Any]:
 def _editorTable(tdoc: tomlkit.TOMLDocument) -> dict[str, Any]:
     """Return ``tdoc``'s ``[Editor]`` table, creating it when absent."""
     if "Editor" not in tdoc:
-        tdoc["Editor"] = _defaultEditorTable()
+        tdoc["Editor"] = _defaultTable(EditorConfig)
     return cast(dict[str, Any], tdoc["Editor"])
 
 
@@ -226,7 +222,7 @@ def _editorTable(tdoc: tomlkit.TOMLDocument) -> dict[str, Any]:
 def _keyboardTable(tdoc: tomlkit.TOMLDocument) -> dict[str, Any]:
     """Return ``tdoc``'s ``[Keyboard]`` table, creating it when absent."""
     if "Keyboard" not in tdoc:
-        tdoc["Keyboard"] = _defaultKeyboardTable()
+        tdoc["Keyboard"] = _defaultTable(KeyboardConfig)
     return cast(dict[str, Any], tdoc["Keyboard"])
 
 
@@ -281,7 +277,8 @@ class TomlLoader(Loader):
                 if fieldName in appearancesTable and (
                     not editorInFile or fieldName not in editorTable
                 ):
-                    editorTable[fieldName] = appearancesTable[fieldName]
+                    fieldInfo = EditorConfig.model_fields[fieldName]
+                    _writeField(editorTable, fieldName, fieldInfo, appearancesTable[fieldName])
             log.debug('Migrating the retired "Appearances" table into "Editor"...')
 
         try:
@@ -448,16 +445,16 @@ class RSettings(BaseConfig):
             log.debug('Dropping the retired "Appearances" table...')
 
         mainTable = _mainTable(tdoc)
-        for fieldName in MainConfig.model_fields:
-            mainTable[fieldName] = getattr(self.Main, fieldName)
+        for fieldName, fieldInfo in MainConfig.model_fields.items():
+            _writeField(mainTable, fieldName, fieldInfo, getattr(self.Main, fieldName))
 
         editorTable = _editorTable(tdoc)
-        for fieldName in EditorConfig.model_fields:
-            editorTable[fieldName] = getattr(self.Editor, fieldName)
+        for fieldName, fieldInfo in EditorConfig.model_fields.items():
+            _writeField(editorTable, fieldName, fieldInfo, getattr(self.Editor, fieldName))
 
         keyboardTable = _keyboardTable(tdoc)
-        for fieldName in KeyboardConfig.model_fields:
-            keyboardTable[fieldName] = getattr(self.Keyboard, fieldName)
+        for fieldName, fieldInfo in KeyboardConfig.model_fields.items():
+            _writeField(keyboardTable, fieldName, fieldInfo, getattr(self.Keyboard, fieldName))
 
         filePath.parent.mkdir(parents=True, exist_ok=True)
         filePath.write_text(tomlkit.dumps(tdoc), encoding="utf-8")

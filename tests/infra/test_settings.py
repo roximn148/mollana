@@ -249,6 +249,26 @@ def test_saveWritesTheEditorValues(tmp_path: Path) -> None:
 
 
 # ******************************************************************************
+def test_saveCommentsKeysMissingFromAnExistingFile(tmp_path: Path) -> None:
+    """A key the file has never seen lands with its description comment, like a generated one."""
+    source = TomlSource(tomlFile=tmp_path / CONFIG_FILENAME)
+    source.tomlFile.write_text("[Editor]\nLineNumbers = true\n", encoding="utf-8")
+    with RSettings.change_config_sources(source):
+        settings = RSettings()
+        settings.save()
+        settings.save()  # the second save must not duplicate what the first inserted
+
+    lines = source.tomlFile.read_text(encoding="utf-8").splitlines()
+    wrapLine = next(i for i, line in enumerate(lines) if line.startswith("WordWrap"))
+    assert lines[wrapLine - 1] == (
+        "# Wrap long lines at the window edge in every editor. Default is true"
+    )
+    assert lines[wrapLine] == "WordWrap = true"
+    assert sum(1 for line in lines if line.startswith("# Wrap long lines")) == 1
+    assert sum(1 for line in lines if line.startswith("WordWrap")) == 1
+
+
+# ******************************************************************************
 def test_loaderResetsAnInvalidEditorValue(tmp_path: Path) -> None:
     source = TomlSource(tomlFile=tmp_path / CONFIG_FILENAME)
     source.tomlFile.write_text('[Editor]\nLineNumbers = "yes"\nStyle = "Fancy"\n', encoding="utf-8")
@@ -274,6 +294,28 @@ def test_loaderMigratesAppearancesFontValues(tmp_path: Path) -> None:
         settings = RSettings()
         assert settings.Editor.FontFamily == "Noto Naskh Arabic"
         assert settings.Editor.FontSize == 18.0
+
+
+# ******************************************************************************
+def test_migratedFontKeysLandCommentedInAnExistingEditorTable(tmp_path: Path) -> None:
+    """Keys the migration inserts into an existing ``[Editor]`` carry their description."""
+    source = TomlSource(tomlFile=tmp_path / CONFIG_FILENAME)
+    source.tomlFile.write_text(
+        '[Appearances]\nFontFamily = "Noto Naskh Arabic"\nFontSize = 18.0\n'
+        "[Editor]\nLineNumbers = true\n",
+        encoding="utf-8",
+    )
+    with RSettings.change_config_sources(source):
+        settings = RSettings()
+        settings.save()
+
+    lines = source.tomlFile.read_text(encoding="utf-8").splitlines()
+    familyLine = next(i for i, line in enumerate(lines) if line.startswith("FontFamily"))
+    assert lines[familyLine - 1].startswith("# Editor typeface family")
+    assert lines[familyLine] == 'FontFamily = "Noto Naskh Arabic"'
+    sizeLine = next(i for i, line in enumerate(lines) if line.startswith("FontSize"))
+    assert lines[sizeLine - 1].startswith("# Editor point size")
+    assert lines[sizeLine] == "FontSize = 18.0"
 
 
 # ******************************************************************************

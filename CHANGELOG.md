@@ -52,6 +52,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Replacing a document's whole text (opening or clearing a file) dismisses
   an open roman-input suggestion overlay, so a stale suggestion can no
   longer write the old word into the new document.
+- Keys the app inserts into an existing `preferences.toml` — settings new
+  to the file after an upgrade, or font values migrated from the retired
+  `[Appearances]` table — now carry the same description comment as freshly
+  generated ones.
 
 ## [0.2.0a3] - 2026-12-28
 
