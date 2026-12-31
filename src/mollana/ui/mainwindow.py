@@ -1100,15 +1100,16 @@ class MainWindow(QMainWindow):
             applyTheme(application, self.settings.Main.Theme)
         self._editorTypeface = resolveTypeface(self.settings.Editor)
         self.ui.tbwEditors.applyTypeface(*self._editorTypeface)
-        # The line-number, auto-enveloping, word-wrap, whitespace, and
-        # region-highlight preferences apply live: settling them through the
-        # dialog flips the action, whose toggle drives the editors —
-        # whitespace once PyRaya renders marks — and persists the change.
+        # The line-number, auto-enveloping, word-wrap, whitespace,
+        # region-highlight, and assist-mode preferences apply live: settling
+        # them through the dialog flips the action, whose toggle drives the
+        # editors and persists the change.
         self.ui.actionLineNumbers.setChecked(self.settings.Editor.LineNumbers)
         self.ui.actionAutoEnveloping.setChecked(self.settings.Editor.AutoEnveloping)
         self.ui.actionWordWrap.setChecked(self.settings.Editor.WordWrap)
         self.ui.actionWhitespace.setChecked(self.settings.Editor.Whitespace)
         self.ui.actionRegionHighlight.setChecked(self.settings.Editor.RegionWash)
+        self.ui.actionAssistMode.setChecked(self.settings.Editor.AssistMode)
         self._applyEditorPreferences()
         getLogger().setLevel(self.settings.Main.LogLevel)
 

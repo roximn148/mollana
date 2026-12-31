@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QDialog,
+    QGroupBox,
     QSpinBox,
     QStyleFactory,
 )
@@ -70,6 +71,39 @@ def _window(tmp_path: Path, settings: RSettings) -> MainWindow:
 
 
 # ******************************************************************************
+def test_dialogGroupsItsFields(qapp: QApplication, tmp_path: Path) -> None:
+    """Application carries theme, log level, and the keyboard option; the
+    Editor group carries the typeface, size, style, and every editor
+    toggle, assist mode included."""
+    source = TomlSource(tomlFile=tmp_path / "preferences.toml")
+    with RSettings.change_config_sources(source):
+        settings = RSettings()
+        dialog = PreferencesDialog(settings)
+        try:
+            groups = {group.title(): group for group in dialog.findChildren(QGroupBox)}
+            assert set(groups) == {"Application", "Editor"}
+            application = groups["Application"]
+            assert application.findChild(QComboBox, "fieldTheme") is not None
+            assert application.findChild(QComboBox, "fieldLogLevel") is not None
+            assert application.findChild(QCheckBox, "fieldLearnDlgKeyboard") is not None
+            editor = groups["Editor"]
+            assert editor.findChild(QComboBox, "fieldEditorStyle") is not None
+            assert editor.findChild(QComboBox, "fieldFontFamily") is not None
+            assert editor.findChild(QSpinBox, "fieldFontSize") is not None
+            for name in (
+                "fieldLineNumbers",
+                "fieldRegionWash",
+                "fieldAutoEnveloping",
+                "fieldWordWrap",
+                "fieldWhitespace",
+                "fieldAssistMode",
+            ):
+                assert editor.findChild(QCheckBox, name) is not None, name
+        finally:
+            dialog.deleteLater()
+
+
+# ******************************************************************************
 def test_dialogSeedsFromSettings(qapp: QApplication, tmp_path: Path) -> None:
     source = TomlSource(tomlFile=tmp_path / "preferences.toml")
     with RSettings.change_config_sources(source):
@@ -84,6 +118,7 @@ def test_dialogSeedsFromSettings(qapp: QApplication, tmp_path: Path) -> None:
         settings.Editor.WordWrap = False
         settings.Editor.Whitespace = True
         settings.Editor.RegionWash = False
+        settings.Editor.AssistMode = False
         settings.Editor.Style = EditorStyles.Notebook
 
         dialog = PreferencesDialog(settings)
@@ -126,6 +161,9 @@ def test_dialogSeedsFromSettings(qapp: QApplication, tmp_path: Path) -> None:
             whitespaceCheck = dialog.findChild(QCheckBox, "fieldWhitespace")
             assert whitespaceCheck is not None
             assert whitespaceCheck.isChecked() is True
+            assistCheck = dialog.findChild(QCheckBox, "fieldAssistMode")
+            assert assistCheck is not None
+            assert assistCheck.isChecked() is False
         finally:
             dialog.deleteLater()
 
@@ -200,6 +238,9 @@ def test_okWritesBackAndSaves(qapp: QApplication, tmp_path: Path) -> None:
             whitespaceCheck = dialog.findChild(QCheckBox, "fieldWhitespace")
             assert whitespaceCheck is not None
             whitespaceCheck.setChecked(True)
+            assistCheck = dialog.findChild(QCheckBox, "fieldAssistMode")
+            assert assistCheck is not None
+            assistCheck.setChecked(False)
 
             dialog.accept()
 
@@ -214,6 +255,7 @@ def test_okWritesBackAndSaves(qapp: QApplication, tmp_path: Path) -> None:
             assert settings.Editor.WordWrap is False
             assert settings.Editor.Whitespace is True
             assert settings.Editor.RegionWash is False
+            assert settings.Editor.AssistMode is False
             assert settings.Editor.Style is EditorStyles.Notebook
             data = tomllib.loads(source.tomlFile.read_text(encoding="utf-8"))
             assert data["Main"]["Theme"] == "HighContrast"
@@ -222,6 +264,7 @@ def test_okWritesBackAndSaves(qapp: QApplication, tmp_path: Path) -> None:
             assert data["Editor"]["WordWrap"] is False
             assert data["Editor"]["Whitespace"] is True
             assert data["Editor"]["RegionWash"] is False
+            assert data["Editor"]["AssistMode"] is False
             assert data["Editor"]["Style"] == "Notebook"
         finally:
             dialog.deleteLater()
@@ -307,6 +350,7 @@ def test_acceptedPreferencesApplyLive(qapp: QApplication, tmp_path: Path) -> Non
             settings.Editor.AutoEnveloping = False
             settings.Editor.WordWrap = False
             settings.Editor.RegionWash = False
+            settings.Editor.AssistMode = False
             settings.Editor.Style = EditorStyles.Notebook
             window.ui.actionPreferences.trigger()
 
@@ -333,6 +377,9 @@ def test_acceptedPreferencesApplyLive(qapp: QApplication, tmp_path: Path) -> Non
             assert editor.editorStyle() is EditorStyle.Notebook
             assert not window.ui.actionLineNumbers.isChecked()
             assert not window.ui.actionAutoEnveloping.isChecked()
+            # Assist mode settles through its action, like its siblings.
+            assert not window.ui.actionAssistMode.isChecked()
+            assert not editor.isAssistEnabled()
         finally:
             qapp.setPalette(originalPalette)
             qapp.setStyle(QStyleFactory.create(originalStyle))

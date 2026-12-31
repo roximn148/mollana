@@ -57,6 +57,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In the Preferences dialog, the Editor group leads with the editor style
   and the toggle checkboxes follow it; their labels no longer repeat
   "in the editor".
+- The Preferences dialog is regrouped: the Appearance, Logging, and Keyboard
+  groups give way to an Application group — theme, log level, and the
+  on-screen keyboard option — and an Editor group — typeface, size, style,
+  every editor toggle, and a new Assist Mode checkbox.
 - A new View toolbar carries the Line Numbers, Whitespace, and Region
   Highlight buttons — the View menu's toggles — and the Format toolbar
   keeps only the Format menu's actions, so each toolbar mirrors its menu.
