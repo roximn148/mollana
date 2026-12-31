@@ -191,6 +191,31 @@ def test_saveWritesTheCurrentValues(tmp_path: Path) -> None:
 
 
 # ******************************************************************************
+def test_saveCapsTheRecentListsToTheirMaxCounts(tmp_path: Path) -> None:
+    """A save checks the recent lists against their max counts and caps them."""
+    for i in range(5):
+        (tmp_path / f"recent-{i}").write_text("x", encoding="utf-8")
+    for i in range(3):
+        (tmp_path / f"folder-{i}").mkdir()
+
+    source = TomlSource(tomlFile=tmp_path / CONFIG_FILENAME)
+    with RSettings.change_config_sources(source):
+        settings = RSettings()
+        settings.Main.RecentMaxCount = 3
+        settings.Main.RecentFiles = [tmp_path / f"recent-{i}" for i in range(5)]
+        settings.Main.RecentFoldersMaxCount = 1
+        settings.Main.RecentFolders = [tmp_path / f"folder-{i}" for i in range(3)]
+        settings.save()
+
+    data = tomllib.loads(source.tomlFile.read_text(encoding="utf-8"))
+    assert data["Main"]["RecentFiles"] == [str(tmp_path / f"recent-{i}") for i in range(3)]
+    assert data["Main"]["RecentFolders"] == [str(tmp_path / "folder-0")]
+    # The in-memory lists are capped too, so memory and the file agree.
+    assert len(settings.Main.RecentFiles) == 3
+    assert len(settings.Main.RecentFolders) == 1
+
+
+# ******************************************************************************
 def test_saveRecreatesADeletedFile(tmp_path: Path) -> None:
     source = TomlSource(tomlFile=tmp_path / CONFIG_FILENAME)
     with RSettings.change_config_sources(source):
@@ -242,20 +267,15 @@ def test_saveWritesTheEditorFontValues(tmp_path: Path) -> None:
 
 
 # ******************************************************************************
-def test_editorDefaultsSwitchBothFeaturesOn() -> None:
+def test_editorDefaults() -> None:
     config = EditorConfig()
     assert config.LineNumbers is True
     assert config.AutoEnveloping is True
-    assert config.WordWrap is True
-    assert config.RegionWash is True
-    assert config.AssistMode is True
+    assert config.WordWrap is False
+    assert config.Whitespace is True
+    assert config.RegionWash is False
+    assert config.AssistMode is False
     assert config.Style is EditorStyles.Plain
-
-
-# ******************************************************************************
-def test_whitespaceDefaultsOff() -> None:
-    """Whitespace marks are opt-in: the setting starts false."""
-    assert EditorConfig().Whitespace is False
 
 
 # ******************************************************************************
@@ -315,9 +335,9 @@ def test_saveCommentsKeysMissingFromAnExistingFile(tmp_path: Path) -> None:
     lines = source.tomlFile.read_text(encoding="utf-8").splitlines()
     wrapLine = next(i for i, line in enumerate(lines) if line.startswith("WordWrap"))
     assert lines[wrapLine - 1] == (
-        "# Wrap long lines at the window edge in every editor. Default is true"
+        "# Wrap long lines at the window edge in every editor. Default is false"
     )
-    assert lines[wrapLine] == "WordWrap = true"
+    assert lines[wrapLine] == "WordWrap = false"
     assert sum(1 for line in lines if line.startswith("# Wrap long lines")) == 1
     assert sum(1 for line in lines if line.startswith("WordWrap")) == 1
 
@@ -332,7 +352,7 @@ def test_loaderResetsAnInvalidEditorValue(tmp_path: Path) -> None:
 
     assert config["Editor"].LineNumbers is True
     assert config["Editor"].AutoEnveloping is True
-    assert config["Editor"].WordWrap is True
+    assert config["Editor"].WordWrap is False
     assert config["Editor"].Style is EditorStyles.Plain
 
 

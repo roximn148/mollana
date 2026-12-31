@@ -98,7 +98,7 @@ class MainConfig(BaseModel):
         ge=0,
         le=60,
         description=(
-            "Interval in minutes for autosave [0 - 60]; 0 turns autosave off. Default is 5"
+            "Interval in minutes for autosave [0 - 60]; 0 turns off autosave. Default is 5"
         ),
     )
 
@@ -130,21 +130,21 @@ class EditorConfig(BaseModel):
         ),
     )
     WordWrap: bool = Field(
-        default=True,
-        description="Wrap long lines at the window edge in every editor. Default is true",
+        default=False,
+        description="Wrap long lines at the window edge in every editor. Default is false",
     )
     Whitespace: bool = Field(
-        default=False,
-        description="Show whitespace marks in every editor. Default is false",
+        default=True,
+        description="Show whitespace marks in every editor. Default is true",
     )
     RegionWash: bool = Field(
-        default=True,
-        description="Show the region highlight in the editor. Default is true",
+        default=False,
+        description="Show the region highlight in the editor. Default is false",
     )
     AssistMode: bool = Field(
-        default=True,
+        default=False,
         description=(
-            "Enable real-time roman substitution (assist mode) in every editor. Default is true"
+            "Enable real-time roman substitution (assist mode) in every editor. Default is false"
         ),
     )
     Style: EditorStyles = Field(
@@ -438,7 +438,10 @@ class RSettings(BaseConfig):
         """Write the current configuration to the backing TOML file.
 
         The file is re-read first so that comments and unknown keys survive. A
-        missing or unreadable file is recreated from defaults.
+        missing or unreadable file is recreated from defaults. Before the
+        write, each recent list is capped to its max count — the file never
+        holds more entries than the limits allow, and the in-memory lists
+        shrink with it.
 
         Raises:
             OSError: the preferences file cannot be written.
@@ -458,6 +461,9 @@ class RSettings(BaseConfig):
         if "Appearances" in tdoc:
             del tdoc["Appearances"]
             log.debug('Dropping the retired "Appearances" table...')
+
+        self.Main.RecentFiles = self.Main.RecentFiles[: self.Main.RecentMaxCount]
+        self.Main.RecentFolders = self.Main.RecentFolders[: self.Main.RecentFoldersMaxCount]
 
         mainTable = _mainTable(tdoc)
         for fieldName, fieldInfo in MainConfig.model_fields.items():

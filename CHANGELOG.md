@@ -37,6 +37,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Fresh preferences now start with different editor defaults: word wrap
+  off, whitespace marks on, region highlight off, and assist mode off.
+  Existing files keep their saved values.
+- Saving preferences now checks the recent lists against their max counts
+  and caps them first: lowering the recent-files or recent-folders limit
+  shrinks the saved list in the same save, so `preferences.toml` never
+  holds more entries than the limit allows.
 - Word Wrap moved from the Format menu and toolbar to the View menu and
   toolbar, joining the other view toggles.
 - The proofread dialog is no longer modal: Mollana stays usable while it is

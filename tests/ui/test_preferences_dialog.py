@@ -306,6 +306,33 @@ def test_okWritesBackAndSaves(qapp: QApplication, tmp_path: Path) -> None:
 
 
 # ******************************************************************************
+def test_okCapsTheRecentListsBeforeSaving(qapp: QApplication, tmp_path: Path) -> None:
+    """Settling a smaller recent limit caps the persisted list in the same save."""
+    for i in range(5):
+        (tmp_path / f"recent-{i}").write_text("x", encoding="utf-8")
+
+    source = TomlSource(tomlFile=tmp_path / "preferences.toml")
+    with RSettings.change_config_sources(source):
+        settings = RSettings()
+        settings.Main.RecentFiles = [tmp_path / f"recent-{i}" for i in range(5)]
+        dialog = PreferencesDialog(settings)
+        try:
+            recentMaxSpin = dialog.findChild(QSpinBox, "fieldRecentMaxCount")
+            assert recentMaxSpin is not None
+            recentMaxSpin.setValue(2)
+            dialog.accept()
+
+            data = tomllib.loads(source.tomlFile.read_text(encoding="utf-8"))
+            assert data["Main"]["RecentMaxCount"] == 2
+            assert data["Main"]["RecentFiles"] == [
+                str(tmp_path / "recent-0"),
+                str(tmp_path / "recent-1"),
+            ]
+        finally:
+            dialog.deleteLater()
+
+
+# ******************************************************************************
 def test_cancelLeavesSettingsUntouched(qapp: QApplication, tmp_path: Path) -> None:
     source = TomlSource(tomlFile=tmp_path / "preferences.toml")
     with RSettings.change_config_sources(source):
