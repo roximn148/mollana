@@ -191,9 +191,11 @@ stored in the dictionary catalogue.
   outline into `resources/kbd/glyph-<hex>.svg`, and the spec ships that folder like the
   images folder. The shipped SVGs derive from Noto Naskh Arabic (SIL OFL; the About
   credit must name whichever font was used). Combining marks compose on a tatweel stroke
-  so above/below reads; QtSvg stretches SVGs and ignores `preserveAspectRatio`, so
-  `theme._render` computes the SVG `meet` fit itself. A theme test pins the folder to
-  the codepoint lists in both directions.
+  so above/below reads. The 62 script glyphs share one viewBox (the union of their
+  bounds) so their true relative sizes survive on the keys; the five Cf numeral signs
+  keep a tight viewBox and are width-driven when drawn. QtSvg stretches SVGs and
+  ignores `preserveAspectRatio`, so `theme._render` computes the SVG `meet` fit
+  itself. A theme test pins the folder to the codepoint lists in both directions.
 - `RSettings()` looks argument-less but confz supplies `Main` from `TomlSource`. The field
   has a default so type checkers accept the call; the TOML source still overrides it.
 - `TomlLoader.populate_config` must keep confz's `config_source` parameter name, and the

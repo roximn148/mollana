@@ -8,6 +8,8 @@
 
 # ******************************************************************************
 import logging
+import re
+import unicodedata
 
 from PySide6.QtCore import QSize
 from PySide6.QtGui import QColor, QIcon, QPalette, Qt
@@ -226,7 +228,9 @@ def test_kbdFolderCoversExactlyTheKeyboardCodepoints() -> None:
 def test_kbdIconTakesTheActiveThemeInk(qapp: QApplication) -> None:
     """A keyboard glyph tints with the palette's WindowText, like a catalogue icon."""
     ink = qapp.palette().color(QPalette.ColorRole.WindowText)
-    image = kbdIcon("\u0627").pixmap(QSize(16, 16)).toImage()
+    # 48 px: on the shared frame the alif stroke is thin, and only a large
+    # render leaves it fully opaque pixels to compare against the ink.
+    image = kbdIcon("\u0627").pixmap(QSize(48, 48)).toImage()
     opaque = [
         image.pixelColor(x, y)
         for y in range(image.height())
@@ -277,14 +281,58 @@ def test_renderFitsTheViewBoxWithoutStretching(qapp: QApplication) -> None:
 
 
 # ******************************************************************************
-def test_kbdGlyphsRenderUnstretched(qapp: QApplication) -> None:
-    """A tall narrow letter renders as a narrow stroke, not a stretched blob.
+def test_letterProportionsSurviveTheSharedFrame(qapp: QApplication) -> None:
+    """Proportion survives: the tallest letter renders taller than a short one.
 
-    Alif's outline is far taller than wide; on a square key its true
-    proportions survive: the stroke reaches the full height and stays a
-    few pixels across.
+    Under a per-glyph tight fit every letter filled the key, so a short
+    letter matched the tallest; on the shared frame their true heights show.
     """
-    image = kbdIcon("\u0627").pixmap(QSize(28, 28)).toImage()
+
+    def inkRows(char: str) -> int:
+        image = kbdIcon(char).pixmap(QSize(28, 28)).toImage()
+        return [
+            y
+            for y in range(image.height())
+            if any(image.pixelColor(x, y).alpha() > 0 for x in range(image.width()))
+        ]
+
+    tall = len(inkRows("\u063a"))  # ghaf, the tallest letter (~0.96 em)
+    short = len(inkRows("\u0646"))  # noon, a short letter
+    assert tall > short
+
+
+# ******************************************************************************
+def test_scriptGlyphsShareOneViewBox() -> None:
+    """The 62 script glyphs carry one shared viewBox; the Cf signs their own.
+
+    A single viewBox for the letters and marks is what keeps their true
+    relative sizes on the keys. The wide decorative signs (general category
+    Cf) are the documented exception and are tight-fit instead.
+    """
+    codepoints = [ord(char) for char in ALPHABET] + [ord(mark.char) for mark in MARKS]
+    script = [cp for cp in codepoints if unicodedata.category(chr(cp)) != "Cf"]
+    signs = [cp for cp in codepoints if unicodedata.category(chr(cp)) == "Cf"]
+
+    def viewBox(cp: int) -> str:
+        text = (kbdDir() / f"glyph-{cp:04x}.svg").read_text(encoding="utf-8")
+        return re.search(r'viewBox="([^"]+)"', text).group(1)
+
+    shared = {viewBox(cp) for cp in script}
+    assert len(shared) == 1  # every script glyph agrees on one frame
+    tight = {viewBox(cp) for cp in signs}
+    assert tight.isdisjoint(shared)
+    assert len(tight) == len(signs)  # each sign keeps its own box
+
+
+# ******************************************************************************
+def test_numeralSignScalesItsWidthToTheKey(qapp: QApplication) -> None:
+    """A wide numeral sign fills the key's width, not its height.
+
+    The five Cf signs are tight-fit and width-driven: U+0604 runs 2.2 em
+    wide, so on a square key its width scales to the edge and its height
+    stays the short centred band the flourish deserves.
+    """
+    image = kbdIcon("\u0604").pixmap(QSize(28, 28)).toImage()
     columns = [
         x
         for x in range(image.width())
@@ -295,8 +343,8 @@ def test_kbdGlyphsRenderUnstretched(qapp: QApplication) -> None:
         for y in range(image.height())
         if any(image.pixelColor(x, y).alpha() > 0 for x in range(image.width()))
     ]
-    assert len(rows) >= 24  # the stroke reaches near the full height
-    assert len(columns) <= 8  # and stays narrow: the true proportion
+    assert len(columns) >= 25  # the width fills the key
+    assert len(rows) <= 10  # the height is a short band
 
 
 # ******************************************************************************

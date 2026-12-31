@@ -21,6 +21,13 @@ because a true-height composition (a superscript alef rides almost a full
 em above the line) would shrink to a speck at key size. Every other
 codepoint is the raw outline.
 
+The 62 script glyphs share one viewBox - the union of their bounds in font
+units - so each key renders its glyph at its true size against the others
+and the font's proportional rhythm survives. The decorative numeral signs
+(general category Cf, U+0600-U+0604) are the exception: they run far wider
+than the script (U+0604 is 2.2 em), so each keeps its own tight viewBox and
+is scaled by its width when drawn.
+
 The font is a build-time choice. Regenerating with another font overwrites
 the same stems; the About credit must name whichever font the shipped SVGs
 came from. The script never writes a timestamp, so the output is
@@ -106,8 +113,7 @@ def main() -> int:
     print(f"source: {font['name'].getDebugName(4)} ({args.font})")
 
     glyphSet = font.getGlyphSet()
-    args.out.mkdir(parents=True, exist_ok=True)
-    written: set[str] = set()
+    entries = []
     for cp in codepoints:
         category = unicodedata.category(chr(cp))
         name = cmap[cp]
@@ -131,7 +137,27 @@ def main() -> int:
             ]
             bounds = _union(moved, line)
             mode = "tatweel"
-        xMin, yMin, xMax, yMax = bounds
+        entries.append((cp, category, parts, bounds, mode))
+
+    # The shared frame: the union of every script glyph (everything that is
+    # not a decorative Cf sign). The letters and marks render against this
+    # one box so their true relative sizes survive on the keys.
+    frame = next(b for _, cat, _, b, _ in entries if cat != "Cf")
+    for _, cat, _, bounds, _ in entries:
+        if cat != "Cf":
+            frame = _union(frame, bounds)
+    fx0, fy0, fx1, fy1 = frame
+    print(f"shared frame: {fx1 - fx0:.0f} x {fy1 - fy0:.0f} units")
+
+    args.out.mkdir(parents=True, exist_ok=True)
+    written: set[str] = set()
+    for cp, category, parts, bounds, mode in entries:
+        if category == "Cf":
+            xMin, yMin, xMax, yMax = bounds
+            fit = "tight"
+        else:
+            xMin, yMin, xMax, yMax = frame
+            fit = "shared"
         width, height = xMax - xMin, yMax - yMin
         viewBox = f"{xMin:.1f} {-yMax:.1f} {width:.1f} {height:.1f}"
         drawn = "\n".join(f'<path d="{d}"{t}/>' for d, t in parts)
@@ -142,9 +168,8 @@ def main() -> int:
         stem = f"glyph-{cp:04x}"
         (args.out / f"{stem}.svg").write_text(svg, encoding="utf-8")
         written.add(stem)
-        aspect = width / height if height else float("inf")
-        wide = "  <-- wide" if aspect > 2.5 else ""
-        print(f"{stem}  {category}  {mode:7}  {width:7.1f} x {height:5.1f}  {aspect:.2f}{wide}")
+        gw, gh = bounds[2] - bounds[0], bounds[3] - bounds[1]
+        print(f"{stem}  {category}  {mode:7}  {fit:6}  {gw:7.1f} x {gh:5.1f}")
 
     for leftover in sorted(args.out.glob("glyph-*.svg")):
         if leftover.stem not in written:
