@@ -8,7 +8,7 @@
 
 # ******************************************************************************
 from PySide6.QtCore import QSize, Qt, QTimer
-from PySide6.QtGui import QFont
+from PySide6.QtGui import QAction, QFont
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QAbstractButton,
@@ -181,6 +181,26 @@ def test_f2TogglingKeepsTheDialogCentered(qapp: QApplication) -> None:
     assert abs(after.x() - center.x()) <= 2
     assert abs(after.y() - center.y()) <= 2
     dialog.close()
+
+
+# ******************************************************************************
+def test_dialogOpensAtItsMinimumNaturalSize(qapp: QApplication) -> None:
+    """The dialog opens hugging its content, not the looser layout hint.
+
+    The panel centres its rows inside itself, so the layout's hint can
+    leave dead space around the keyboard; the minimum is what hugs it, and
+    the window should open at that size - and keep it across an F2 toggle.
+    """
+    dialog, _panel = _dialog("سلام")
+    dialog.show()
+    qapp.processEvents()
+    assert dialog.size() == dialog.minimumSizeHint()
+
+    action = dialog.findChild(QAction)
+    assert action is not None
+    action.trigger()
+    qapp.processEvents()
+    assert dialog.size() == dialog.minimumSizeHint()
 
 
 # ******************************************************************************

@@ -168,6 +168,11 @@ class LearnWordDialog(AddWordDialog):
         # setFocus() the prefill opens unselected, as PyRaya's dialog does:
         # the first key then edits the word instead of replacing it.
 
+        # Open at the smallest size the content allows: the panel centres
+        # its rows inside itself, so the layout's hint can leave dead space
+        # around the keyboard; the minimum is what hugs it.
+        self.resize(self.minimumSizeHint())
+
     # **************************************************************************
     def takeKeyboard(self) -> UrduKeyboardPanel | None:
         """Hand the panel back, so the dock can take it again."""
@@ -188,7 +193,8 @@ class LearnWordDialog(AddWordDialog):
             return
         before = self.size()
         self._panelKeyboard.setVisible(shown)
-        self.adjustSize()
+        self.adjustSize()  # recompute the layout for the new visibility
+        self.resize(self.minimumSizeHint())
         delta = self.size() - before
         if delta.width() == 0 and delta.height() == 0:
             return
