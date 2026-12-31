@@ -77,6 +77,8 @@ ICON_CATALOGUE: dict[str, str] = {
     "find": "magnifying-glass",
     "replace": "magnifying-glass-plus",
     "goto": "crosshair",
+    "next-error": "arrow-down",
+    "previous-error": "arrow-up",
     "find-prev": "caret-up",
     "find-next": "caret-down",
     "preferences": "gear",

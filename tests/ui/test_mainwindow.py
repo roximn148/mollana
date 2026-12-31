@@ -371,6 +371,8 @@ EXPECTED_ACTIONS: dict[str, tuple[str, str, bool, bool]] = {
     "actionFindPrev": ("Find &Previous", "Shift+F3", False, False),
     "actionReplace": ("Re&place", "Ctrl+H", False, False),
     "actionGoto": ("&Goto Line/Character", "Ctrl+G", False, False),
+    "actionNextError": ("Next Error", "F4", False, False),
+    "actionPreviousError": ("Previous Error", "Shift+F4", False, False),
     "actionWordWrap": ("Word &Wrap", "", True, True),
     "actionSpellChecker": ("&Spell Checker", "F5", True, True),
     "actionAssistMode": ("&Assist Mode", "F6", True, True),
@@ -403,6 +405,10 @@ EXPECTED_TOOLTIPS: dict[str, str] = {
     "actionFindPrev": "Find Previous [Shift+F3]\nFind the previous match",
     "actionReplace": "Replace [Ctrl+H]\nFind and replace text in the document",
     "actionGoto": "Goto Line/Character [Ctrl+G]\nMove the caret to a line, column, or both",
+    "actionNextError": "Next Error [F4]\nMove the caret to the next spell-check error",
+    "actionPreviousError": (
+        "Previous Error [Shift+F4]\nMove the caret to the previous spell-check error"
+    ),
     "actionWordWrap": "Word Wrap\nWrap long lines at window edge",
     "actionSpellChecker": "Spell Checker [F5]\nShow/Hide spell checker feedback",
     "actionAssistMode": "Assist Mode [F6]\nEnable/Disable real-time roman substitution",
@@ -436,6 +442,8 @@ ICON_NAMES: dict[str, str] = {
     "actionFindPrev": "find-prev",
     "actionReplace": "replace",
     "actionGoto": "goto",
+    "actionNextError": "next-error",
+    "actionPreviousError": "previous-error",
     "actionFileExplorer": "file-tree",
     "actionUrduKeyboard": "keyboard",
     "actionWordWrap": "word-wrap",
@@ -733,6 +741,9 @@ def test_menusAndToolbarKeepTheirContract(qapp: QApplication, tmp_path: Path) ->
         "actionReplace",
         "-",
         "actionGoto",
+        "-",
+        "actionNextError",
+        "actionPreviousError",
     ]
     assert _menuEntries(window.ui.menuView) == [
         "actionFileExplorer",
@@ -1795,6 +1806,71 @@ def test_statsLabelWearsASunkenFrame(qapp: QApplication, tmp_path: Path) -> None
 
 
 # ******************************************************************************
+def test_errorWalkMovesAndWraps(qapp: QApplication, tmp_path: Path) -> None:
+    """Next and Previous Error walk the spell-check spans in document
+    order, wrap at both ends, and park the cursor at the error's start,
+    the way the PyRaya demo lands."""
+    window = _window(tmp_path)
+    window.onNew()
+    editor = window.ui.tbwEditors.activeEditor()
+    assert editor is not None
+    editor.setPlainText("اردو دوست\nئزقموں alpha\nbeta ٹویزقمو gamma\nڈیزقمو")
+    editor.document().setModified(False)
+
+    errors = list(editor.errorRuns())
+    assert errors == [(10, 16), (28, 35), (42, 48)], errors
+
+    editor.textCursor().setPosition(0)
+    editor.setTextCursor(editor.textCursor())
+
+    # Next lands on the first error ahead of the caret, parking the
+    # cursor at its start.
+    window.ui.actionNextError.trigger()
+    assert editor.textCursor().position() == 10
+
+    window.ui.actionNextError.trigger()
+    assert editor.textCursor().position() == 28
+
+    window.ui.actionNextError.trigger()
+    assert editor.textCursor().position() == 42
+
+    # Past the last error, next wraps to the first.
+    window.ui.actionNextError.trigger()
+    assert editor.textCursor().position() == 10
+
+    # Before the first error, previous wraps to the last.
+    window.ui.actionPreviousError.trigger()
+    assert editor.textCursor().position() == 42
+
+    # From the last error, previous walks to the middle one.
+    window.ui.actionPreviousError.trigger()
+    assert editor.textCursor().position() == 28
+    window.close()
+
+
+# ******************************************************************************
+def test_errorWalkGatesOnDocumentAndSpellCheck(qapp: QApplication, tmp_path: Path) -> None:
+    """The walk actions live only while a document is open and its spell
+    check is on."""
+    window = _window(tmp_path)
+    assert not window.ui.actionNextError.isEnabled()
+    assert not window.ui.actionPreviousError.isEnabled()
+
+    window.onNew()
+    assert window.ui.actionNextError.isEnabled()
+    assert window.ui.actionPreviousError.isEnabled()
+
+    window.ui.actionSpellChecker.setChecked(False)
+    assert not window.ui.actionNextError.isEnabled()
+    assert not window.ui.actionPreviousError.isEnabled()
+
+    window.ui.actionSpellChecker.setChecked(True)
+    assert window.ui.actionNextError.isEnabled()
+
+    editor = window.ui.tbwEditors.activeEditor()
+    assert editor is not None
+    editor.document().setModified(False)
+    window.close()# ******************************************************************************
 def test_newDocumentInheritsTheSpellCheckSwitch(qapp: QApplication, tmp_path: Path) -> None:
     """After F5 off, a new document must not come back spell-checked."""
     window = _window(tmp_path)

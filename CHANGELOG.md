@@ -24,6 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   clamped to the document's bounds.
 - The Edit menu gains a Goto Line/Character entry (Ctrl+G) that opens
   the same dialog.
+- The Edit menu gains Next Error (F4) and Previous Error (Shift+F4)
+  entries that walk the active document's spell-check errors, wrapping at
+  either end and parking the caret at each error's start; they are
+  enabled only while the document's spell check is on.
 
 ### Changed
 

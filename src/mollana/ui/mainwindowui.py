@@ -326,6 +326,22 @@ class MainWindowUi:
             shortcut="Ctrl+G",
             description="Move the caret to a line, column, or both",
         )
+        self.actionNextError = _makeAction(
+            window,
+            "actionNextError",
+            "Next Error",
+            iconName="next-error",
+            shortcut="F4",
+            description="Move the caret to the next spell-check error",
+        )
+        self.actionPreviousError = _makeAction(
+            window,
+            "actionPreviousError",
+            "Previous Error",
+            iconName="previous-error",
+            shortcut="Shift+F4",
+            description="Move the caret to the previous spell-check error",
+        )
         self.actionWordWrap = _makeAction(
             window,
             "actionWordWrap",
@@ -508,6 +524,9 @@ class MainWindowUi:
         self.menuEdit.addAction(self.actionReplace)
         self.menuEdit.addSeparator()
         self.menuEdit.addAction(self.actionGoto)
+        self.menuEdit.addSeparator()
+        self.menuEdit.addAction(self.actionNextError)
+        self.menuEdit.addAction(self.actionPreviousError)
 
         self.menuFormat.addAction(self.actionWordWrap)
         self.menuFormat.addAction(self.actionSpellChecker)

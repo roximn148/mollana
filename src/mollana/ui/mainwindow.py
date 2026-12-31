@@ -146,6 +146,8 @@ class MainWindow(QMainWindow):
         ui.actionFindNext.triggered.connect(lambda: self._callFindWidget("findNext"))
         ui.actionFindPrev.triggered.connect(lambda: self._callFindWidget("findPrev"))
         ui.actionGoto.triggered.connect(self.onGotoClicked)
+        ui.actionNextError.triggered.connect(self.onNextError)
+        ui.actionPreviousError.triggered.connect(self.onPreviousError)
 
         ui.actionWordWrap.toggled.connect(self.onWordWrap)
         ui.actionSpellChecker.toggled.connect(self.onSpellChecker)
@@ -164,6 +166,8 @@ class MainWindow(QMainWindow):
         ui.tbwEditors.currentChanged.connect(self.onTabChanged)
         ui.tbwEditors.tabMoved.connect(self.onTabMoved)
         ui.trvExplorer.fileActivated.connect(self.onFileActivated)
+
+        self._refreshErrorWalkActions()
 
     # **************************************************************************
     # Documents
@@ -288,6 +292,57 @@ class MainWindow(QMainWindow):
         editor.setTextCursor(cursor)
         editor.ensureCursorVisible()
         editor.setFocus()
+
+    # **************************************************************************
+    def onNextError(self) -> None:
+        """Move the caret to the next spell-check error, wrapping past the end."""
+        editor = self.ui.tbwEditors.activeEditor()
+        if editor is None:
+            return
+        position = editor.textCursor().position()
+        for start, end in editor.errorRuns():
+            if start > position:
+                self._landOnError(editor, start, end)
+                return
+        for start, end in editor.errorRuns():
+            self._landOnError(editor, start, end)
+            return
+
+    # **************************************************************************
+    def onPreviousError(self) -> None:
+        """Move the caret to the previous spell-check error, wrapping past the start."""
+        editor = self.ui.tbwEditors.activeEditor()
+        if editor is None:
+            return
+        position = editor.textCursor().position()
+        found: tuple[int, int] | None = None
+        for start, end in editor.errorRuns():
+            if end >= position:
+                break
+            found = (start, end)
+        if found is None:
+            for start, end in editor.errorRuns():
+                found = (start, end)
+        if found is not None:
+            self._landOnError(editor, *found)
+
+    # **************************************************************************
+    def _landOnError(self, editor: PyRaya, start: int, end: int) -> None:
+        """Park the caret at the error's start and scroll to it, the way
+        the PyRaya demo lands."""
+        cursor = editor.textCursor()
+        cursor.setPosition(start)
+        editor.setTextCursor(cursor)
+        editor.ensureCursorVisible()
+        editor.setFocus()
+
+    # **************************************************************************
+    def _refreshErrorWalkActions(self) -> None:
+        """Enable the walk actions only while the active editor spell-checks."""
+        editor = self.ui.tbwEditors.activeEditor()
+        enabled = editor is not None and editor.isSpellCheckEnabled()
+        self.ui.actionNextError.setEnabled(enabled)
+        self.ui.actionPreviousError.setEnabled(enabled)
 
     # **************************************************************************
     def _loadActiveDictionary(self, editor: PyRaya) -> None:
@@ -522,6 +577,7 @@ class MainWindow(QMainWindow):
             if not (self._restoring or self._closing):
                 self._saveFolder()
         self._refreshProofreadAction()
+        self._refreshErrorWalkActions()
         self._updateTitle()
         self._rebindStats()
 
@@ -794,6 +850,7 @@ class MainWindow(QMainWindow):
         if self._activeDocumentId == document.id:
             self._activeDocumentId = None
         self._refreshProofreadAction()
+        self._refreshErrorWalkActions()
         self._updateTitle()
 
     # **************************************************************************
@@ -954,6 +1011,7 @@ class MainWindow(QMainWindow):
     def onSpellChecker(self, enabled: bool) -> None:
         """Apply the spell-check toggle to every open editor."""
         self.ui.tbwEditors.setSpellCheckEnabled(enabled)
+        self._refreshErrorWalkActions()
 
     # **************************************************************************
     def onAssistMode(self, enabled: bool) -> None:
