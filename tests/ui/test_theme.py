@@ -348,6 +348,33 @@ def test_numeralSignScalesItsWidthToTheKey(qapp: QApplication) -> None:
 
 
 # ******************************************************************************
+def test_everyGlyphInkIsCentredHorizontallyOnItsKey(qapp: QApplication) -> None:
+    """Every glyph's ink sits centred on its key.
+
+    The shared frame fixes the vertical rhythm, but a glyph's natural x
+    position inside the frame is arbitrary - alif starts at the frame's
+    left edge - so the generator shifts each glyph's ink onto the frame's
+    horizontal centre; the centred meet fit then puts it on the key. The
+    tight-fit Cf signs are centred by their own box already.
+    """
+
+    def inkCentre(char: str) -> float:
+        image = kbdIcon(char).pixmap(QSize(56, 56)).toImage()
+        columns = [
+            x
+            for x in range(image.width())
+            if any(image.pixelColor(x, y).alpha() > 0 for y in range(image.height()))
+        ]
+        assert columns, f"U+{ord(char):04X} renders no ink"
+        return (columns[0] + columns[-1]) / 2.0
+
+    centre = (56 - 1) / 2.0  # column indices span 0..55
+    codepoints = [ord(ch) for ch in ALPHABET] + [ord(mark.char) for mark in MARKS]
+    for cp in codepoints:
+        assert abs(inkCentre(chr(cp)) - centre) <= 2.0, f"U+{cp:04X} is off-centre"
+
+
+# ******************************************************************************
 def test_themesCoverEveryThemeAndEveryRole() -> None:
     """Every theme has a spec, and every spec sets every role.
 

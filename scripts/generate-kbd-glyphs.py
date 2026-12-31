@@ -23,7 +23,10 @@ codepoint is the raw outline.
 
 The 62 script glyphs share one viewBox - the union of their bounds in font
 units - so each key renders its glyph at its true size against the others
-and the font's proportional rhythm survives. The decorative numeral signs
+and the font's proportional rhythm survives. Each glyph's ink is then
+shifted onto the frame's horizontal centre - a glyph's natural x position
+inside the union is arbitrary - while the vertical placement (the baseline,
+the tatweel composition) is untouched. The decorative numeral signs
 (general category Cf, U+0600-U+0604) are the exception: they run far wider
 than the script (U+0604 is 2.2 em), so each keeps its own tight viewBox and
 is scaled by its width when drawn.
@@ -118,7 +121,7 @@ def main() -> int:
         category = unicodedata.category(chr(cp))
         name = cmap[cp]
         markBounds = _bounds(glyphSet, name)
-        parts = [(_pathD(glyphSet, name), "")]
+        parts = [(_pathD(glyphSet, name), 0.0, 0.0)]
         bounds = markBounds
         mode = "raw"
         if category in ("Mn", "Mc"):
@@ -132,8 +135,8 @@ def main() -> int:
                 markBounds[3] + dy,
             )
             parts = [
-                (_pathD(glyphSet, baseName), ""),
-                (_pathD(glyphSet, name), f' transform="translate({dx:.1f},{dy:.1f})"'),
+                (_pathD(glyphSet, baseName), 0.0, 0.0),
+                (_pathD(glyphSet, name), dx, dy),
             ]
             bounds = _union(moved, line)
             mode = "tatweel"
@@ -151,6 +154,7 @@ def main() -> int:
 
     args.out.mkdir(parents=True, exist_ok=True)
     written: set[str] = set()
+    frameCx = (fx0 + fx1) / 2.0
     for cp, category, parts, bounds, mode in entries:
         if category == "Cf":
             xMin, yMin, xMax, yMax = bounds
@@ -158,9 +162,20 @@ def main() -> int:
         else:
             xMin, yMin, xMax, yMax = frame
             fit = "shared"
+            # Centre the ink horizontally: the glyph's natural x position
+            # inside the frame is arbitrary, so shift it onto the frame's
+            # centre. Vertical placement is untouched - the baseline and
+            # the tatweel composition carry the above/below reading.
+            shift = frameCx - (bounds[0] + bounds[2]) / 2.0
+            parts = [(d, tx + shift, ty) for d, tx, ty in parts]
         width, height = xMax - xMin, yMax - yMin
         viewBox = f"{xMin:.1f} {-yMax:.1f} {width:.1f} {height:.1f}"
-        drawn = "\n".join(f'<path d="{d}"{t}/>' for d, t in parts)
+        drawn = "\n".join(
+            f'<path d="{d}"'
+            + (f' transform="translate({tx:.1f},{ty:.1f})"' if (tx, ty) != (0.0, 0.0) else "")
+            + "/>"
+            for d, tx, ty in parts
+        )
         svg = (
             f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{viewBox}">\n'
             f'<g transform="scale(1,-1)">\n{drawn}\n</g>\n</svg>\n'
