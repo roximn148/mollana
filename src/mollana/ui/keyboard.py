@@ -158,15 +158,37 @@ MARKS: list[MarkKey] = [
     MarkKey("\u0658", "Mark Noon Ghunnah"),
     MarkKey("\u0670", "Superscript Alef"),
 ]
-"""The marks and signs page in codepoint order: the numeral and honorific
+"""The marks and signs in codepoint order (the page arranges them via
+MARKS_GROUPS and MARKS_SIGN_ROWS): the numeral and honorific
 signs, the harakat with their tanween under their Urdu teaching names, the
 Quranic and orthographic marks, and the superscript alef. The keys show
 the generated glyph faces (combining marks sit on a tatweel stroke that
 reads above or below the line); the names are the hover tooltips."""
 
+MARKS_GROUPS: list[list[str]] = [
+    ["\u064e", "\u064f", "\u0650"],
+    ["\u064b", "\u064c", "\u064d"],
+    ["\u0651", "\u0652", "\u0658"],
+    ["\u0653", "\u0670", "\u0656"],
+    ["\u0657", "\u0654", "\u0655"],
+]
+"""The marks page's harakat columns, column 1 rightmost: zabar/pesh/zer,
+their tanween, shadda/sukun/ghunna, maddah with the two daggers, and the
+two hamzas with the hooked damma. Each group reads top to bottom in its
+column."""
+
+MARKS_SIGN_ROWS: list[list[str]] = [
+    ["\u0610", "\u0611", "\u0612", "\u0613", "\u0614"],
+    ["\u0600", "\u0601", "\u0602", "\u0603", "\u0604"],
+]
+"""The marks page's sign block, left of the harakat columns: the honorific
+signs over the number signs, each row running right to left; the block's
+third row stays empty."""
+
 COLUMNS_PER_ROW: int = 14
-"""Grid columns shared by both pages: the 42 glyphs fill three rows, the
-25 marks fill 14 + 11."""
+"""The alphabet page's grid columns: the 42 glyphs fill three rows. The
+marks page lays itself out in MARKS_GROUPS' and MARKS_SIGN_ROWS' columns
+instead - ten across and three rows deep."""
 
 CONTROL_FONT_SIZE: int = 12
 """The control-key type size, shared by both densities."""
@@ -309,12 +331,24 @@ class UrduKeyboardPanel(QWidget):
 
     # **************************************************************************
     def _buildMarksGrid(self) -> None:
-        """Add the marks and signs grid to the second page, RTL like the first."""
-        for index, mark in enumerate(MARKS):
-            row = index // COLUMNS_PER_ROW
-            col = (COLUMNS_PER_ROW - 1) - (index % COLUMNS_PER_ROW)
-            button = self._createButton(mark.char, description=mark.name)
-            self._marksGrid.addWidget(button, row, col)
+        """Add the marks and signs grid to the second page, RTL like the first.
+
+        The harakat sit in five right-to-left columns, group 1 rightmost;
+        the sign block stands to their left, two rows deep with its third
+        row empty. Keys are created in codepoint order, so the page's
+        children keep the list order even though the placement differs.
+        """
+        buttons = {
+            mark.char: self._createButton(mark.char, description=mark.name) for mark in MARKS
+        }
+        columns = len(MARKS_GROUPS) + len(MARKS_SIGN_ROWS[0])
+        for column, group in enumerate(MARKS_GROUPS):
+            col = (columns - 1) - column  # column 1 rightmost
+            for row, char in enumerate(group):
+                self._marksGrid.addWidget(buttons[char], row, col)
+        for offset, row in enumerate(MARKS_SIGN_ROWS):
+            for col, char in enumerate(row):
+                self._marksGrid.addWidget(buttons[char], offset, (len(row) - 1) - col)
         self._marksPage.setLayout(self._marksGrid)
 
     # **************************************************************************

@@ -46,6 +46,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   from an open-licensed font instead of system-font text, so every key
   looks the same on every machine. Combining marks sit on a tatweel stroke
   that shows whether the mark rides above or below the line.
+- The marks and signs tab is arranged for reading: the harakat stand in
+  five right-to-left columns, each family stacked down its column, with
+  the honorific and numeral signs in a block to their left - all within
+  three rows.
 - Fresh preferences now start with different editor defaults: word wrap
   off, whitespace marks on, region highlight off, and assist mode off.
   Existing files keep their saved values.

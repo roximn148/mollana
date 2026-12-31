@@ -201,13 +201,63 @@ def test_alphabetPageKeepsTheFullAlphabet(qapp: QApplication) -> None:
 
 
 # ******************************************************************************
-def test_marksPageHoldsTheMarksInOrder(qapp: QApplication) -> None:
-    """Tab 2 carries the 25 marks and signs in the approved codepoint order."""
+def test_marksPageCarriesEveryMarkWithItsName(qapp: QApplication) -> None:
+    """Tab 2 carries all 25 marks and signs, each named as its tooltip.
+
+    The page arranges the keys by their approved grouping (pinned by the
+    next test), so the pair check is a lookup, not an order.
+    """
     panel = UrduKeyboardPanel()
     tabs = _tabs(panel)
     buttons = tabs.widget(1).findChildren(QPushButton)
-    assert [b.accessibleName() for b in buttons] == [mark.char for mark in MARKS]
-    assert [b.toolTip() for b in buttons] == [mark.name for mark in MARKS]
+    assert len(buttons) == 25
+    assert {b.accessibleName(): b.toolTip() for b in buttons} == {
+        mark.char: mark.name for mark in MARKS
+    }
+
+
+# ******************************************************************************
+def test_marksPageArrangesColumnsRightToLeft(qapp: QApplication) -> None:
+    """The approved arrangement: three rows, harakat right, signs left.
+
+    Column 1 (zabar/pesh/zer) sits rightmost of the page and each group
+    reads top to bottom in its column; the two sign rows occupy their own
+    five-column block to the left, right to left, leaving its third row
+    empty.
+    """
+    panel = UrduKeyboardPanel()
+    tabs = _tabs(panel)
+    page = tabs.widget(1)
+    grid = page.layout()
+    position = {}
+    for row in range(grid.rowCount()):
+        for col in range(grid.columnCount()):
+            item = grid.itemAtPosition(row, col)
+            if item is not None and item.widget() is not None:
+                position[item.widget().accessibleName()] = (row, col)
+
+    groups = [
+        [chr(0x64E), chr(0x64F), chr(0x650)],
+        [chr(0x64B), chr(0x64C), chr(0x64D)],
+        [chr(0x651), chr(0x652), chr(0x658)],
+        [chr(0x653), chr(0x670), chr(0x656)],
+        [chr(0x657), chr(0x654), chr(0x655)],
+    ]
+    for column, group in enumerate(groups):
+        col = 9 - column  # column 1 rightmost of the ten-column page
+        for row, char in enumerate(group):
+            assert position[char] == (row, col)
+
+    sign_rows = [
+        [chr(0x610), chr(0x611), chr(0x612), chr(0x613), chr(0x614)],
+        [chr(0x600), chr(0x601), chr(0x602), chr(0x603), chr(0x604)],
+    ]
+    for row, chars in enumerate(sign_rows):
+        for col, char in enumerate(chars):
+            assert position[char] == (row, 4 - col)
+
+    # the sign block's third row is empty
+    assert not any(row == 2 and col < 5 for row, col in position.values())
 
 
 # ******************************************************************************
@@ -235,10 +285,10 @@ def test_markKeyTypesItsOwnCodepoint(qapp: QApplication) -> None:
     field.setFocus()
     qapp.processEvents()
     buttons = tabs.widget(1).findChildren(QPushButton)
-    for button, mark in zip(buttons, MARKS, strict=True):
+    for button in buttons:
         field.clear()
         button.click()
-        assert field.text() == mark.char
+        assert field.text() == button.accessibleName()
 
 
 # ******************************************************************************
