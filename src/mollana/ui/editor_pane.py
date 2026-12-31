@@ -169,6 +169,12 @@ class EditorPane(QTabWidget):
             editor.setRegionWashEnabled(enabled)
 
     # **************************************************************************
+    def setWhitespaceEnabled(self, enabled: bool) -> None:
+        """Switch whitespace marks on every open editor."""
+        for editor in self.editors():
+            editor.setShowWhitespace(enabled)
+
+    # **************************************************************************
     def setEditorStyle(self, style: EditorStyle) -> None:
         """Apply the editor style to every open editor."""
         for editor in self.editors():

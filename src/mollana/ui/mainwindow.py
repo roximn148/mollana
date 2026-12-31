@@ -178,6 +178,7 @@ class MainWindow(QMainWindow):
         editor.setGutterEnabled(self.ui.actionLineNumbers.isChecked())
         editor.setAutoWrapEnabled(self.ui.actionAutoEnveloping.isChecked())
         editor.setRegionWashEnabled(self.ui.actionRegionHighlight.isChecked())
+        editor.setShowWhitespace(self.ui.actionWhitespace.isChecked())
         editor.setEditorStyle(EditorStyle[self.settings.Editor.Style.name])
         editor.setAddWordHandler(self.openLearnDialog)
         self._loadActiveDictionary(editor)
@@ -937,11 +938,8 @@ class MainWindow(QMainWindow):
 
     # **************************************************************************
     def onWhitespace(self, enabled: bool) -> None:
-        """Remember the whitespace-mark toggle.
-
-        PyRaya does not render whitespace yet; when it does, the open editors
-        follow from here, and newly opened documents from ``openDocument``.
-        """
+        """Apply the whitespace-mark toggle to every open editor, and remember it."""
+        self.ui.tbwEditors.setWhitespaceEnabled(enabled)
         self.settings.Editor.Whitespace = enabled
         self.settings.save()
 

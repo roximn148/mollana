@@ -210,6 +210,42 @@ def test_whitespaceSeedsFromPreferences(qapp: QApplication, tmp_path: Path) -> N
 
 
 # ******************************************************************************
+def test_whitespaceToggleReachesEveryOpenDocument(qapp: QApplication, tmp_path: Path) -> None:
+    """Toggling the action shows or hides whitespace marks in every open
+    editor, not just the active one, and remembers the choice."""
+    window = _window(tmp_path)
+    window.onNew()
+    first = window.ui.tbwEditors.activeEditor()
+    window.onNew()
+    second = window.ui.tbwEditors.activeEditor()
+    assert first is not None
+    assert second is not None
+
+    window.ui.actionWhitespace.setChecked(True)
+    assert first.isShowWhitespace()
+    assert second.isShowWhitespace()
+    assert window.settings.Editor.Whitespace is True
+    assert window.settings.saved  # the choice was persisted
+
+    window.ui.actionWhitespace.setChecked(False)
+    assert not first.isShowWhitespace()
+    assert not second.isShowWhitespace()
+    window.close()
+
+
+# ******************************************************************************
+def test_newDocumentInheritsTheWhitespaceToggle(qapp: QApplication, tmp_path: Path) -> None:
+    """Documents opened after the toggle follow the persisted choice."""
+    settings = StubSettings(Editor=StubEditor(Whitespace=False))
+    window = _window(tmp_path, settings)
+    window.onNew()
+    editor = window.ui.tbwEditors.activeEditor()
+    assert editor is not None
+    assert not editor.isShowWhitespace()
+    window.close()
+
+
+# ******************************************************************************
 def test_regionHighlightToggleReachesEveryOpenDocument(qapp: QApplication, tmp_path: Path) -> None:
     """Toggling the action shows or hides the region highlight in every open
     editor, not just the active one, and remembers the choice."""
