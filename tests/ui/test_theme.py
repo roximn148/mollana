@@ -16,12 +16,14 @@ from PySide6.QtWidgets import QApplication, QStyleFactory
 from mollana.infra.settings import Themes
 from mollana.ui.theme import (
     ICON_CATALOGUE,
+    SWATCH_ROLES,
     THEMES,
     TintedIconEngine,
     _render,
     applyTheme,
     icon,
     imagesDir,
+    swatch,
 )
 
 
@@ -288,3 +290,64 @@ def test_applyThemeSwitchesPalettes(qapp: QApplication) -> None:
     finally:
         qapp.setPalette(originalPalette)
         qapp.setStyle(QStyleFactory.create(originalStyle))
+
+
+# ******************************************************************************
+def test_swatchNamesResolveToDistinctPaletteRoles() -> None:
+    """The semantic swatch names resolve to roles every theme distinguishes."""
+    assert SWATCH_ROLES["primary"] == QPalette.ColorRole.Highlight
+    assert SWATCH_ROLES["secondary"] == QPalette.ColorRole.BrightText
+
+
+# ******************************************************************************
+def test_swatchPaintsItsRoleColourAtRenderTime(qapp: QApplication) -> None:
+    """Each swatch fills with its role's current palette colour."""
+    palette = qapp.palette()
+    for name, role in SWATCH_ROLES.items():
+        image = swatch(name).pixmap(QSize(16, 16)).toImage()  # bound: live memory
+        opaque = [
+            image.pixelColor(x, y)
+            for y in range(image.height())
+            for x in range(image.width())
+            if image.pixelColor(x, y).alpha() == 255
+        ]
+        assert opaque
+        assert all(colour == palette.color(role) for colour in opaque)
+
+
+# ******************************************************************************
+def test_themeSwitchRecoloursSwatches(qapp: QApplication) -> None:
+    """A palette change recolours a swatch already installed on a tab.
+
+    The colour is read from the palette at render time, like the icon ink.
+    """
+    installed = swatch("secondary")
+    beforeImage = installed.pixmap(QSize(16, 16)).toImage()  # bound: live memory
+    before = bytes(beforeImage.constBits())
+    recoloured = qapp.palette()
+    recoloured.setColor(QPalette.ColorRole.BrightText, QColor(0, 200, 0))
+    original = qapp.palette()
+    qapp.setPalette(recoloured)
+    try:
+        afterImage = installed.pixmap(QSize(16, 16)).toImage()  # bound: live memory
+        after = bytes(afterImage.constBits())
+        assert after != before
+    finally:
+        qapp.setPalette(original)
+
+
+# ******************************************************************************
+def test_unknownSwatchNameReturnsNullIcon(qapp: QApplication, caplog) -> None:
+    """A name outside the swatch roles is a null icon and a warning."""
+    with caplog.at_level(logging.WARNING):
+        result = swatch("no-such-swatch")
+    assert result.isNull()
+    assert any("no-such-swatch" in message for message in caplog.messages)
+
+
+# ******************************************************************************
+def test_swatchRendersAtDevicePixelRatio(qapp: QApplication) -> None:
+    """A 2.0 request renders at true device pixels, like the catalogue icons."""
+    pixmap = swatch("primary").pixmap(QSize(16, 16), 2.0)
+    assert pixmap.devicePixelRatio() == 2.0
+    assert pixmap.toImage().width() == 32

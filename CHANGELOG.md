@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The on-screen keyboard is now tabbed: the Urdu alphabet stays on the
+  first tab, and a second tab holds 25 marks and signs - harakat and
+  tanween, Quranic and orthographic marks, and the numeral and honorific
+  signs. Each tab is a colour swatch that names itself on hover, and the
+  editing keys (Del, Bksp, Home, End, and the arrows) never move.
 - The Preferences dialog's Application group gains three fields: the
   recent-files and recent-folders limits (1 – 25 entries each) and the
   autosave interval (0 – 60 minutes, 0 turning autosave off). The spins

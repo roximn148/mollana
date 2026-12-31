@@ -4,11 +4,13 @@
 # LICENSE.txt file in the root directory of this source tree.
 # ******************************************************************************
 
-"""The on-screen Urdu alphabet keyboard.
+"""The on-screen Urdu keyboard.
 
-:class:`UrduKeyboardPanel` carries the keys and the routing: every click types
-into whatever widget holds the keyboard focus, so one panel serves the dock in
-the main window and the learn-word dialog alike. Characters are inserted into
+:class:`UrduKeyboardPanel` carries the keys and the routing: the character
+area is tabbed (the alphabet on one page, the marks and signs on the other)
+while the editing keys beside the tabs never move. Every click types into
+whatever widget holds the keyboard focus, so one panel serves the dock in the
+main window and the learn-word dialog alike. Characters are inserted into
 the focused :class:`QLineEdit` or :class:`QPlainTextEdit` (which covers
 ``PyRaya``, itself a ``QPlainTextEdit``). The keys take ``NoFocus``, so
 clicking them never moves the caret away from the field being edited.
@@ -37,10 +39,12 @@ from PySide6.QtWidgets import (
     QPushButton,
     QSizePolicy,
     QSpacerItem,
+    QTabWidget,
     QWidget,
 )
 
 from mollana.ui.find_widget import FindWidget
+from mollana.ui.theme import swatch
 
 # ******************************************************************************
 ALPHABET: list[str] = [
@@ -113,8 +117,53 @@ CONTROLS: list[ControlKey] = [
 """The editing keys. The erase control pictures (U+232B, U+2326) ship in no
 installed font, so Compact uses the nearest rendering glyphs instead."""
 
+
+# ******************************************************************************
+@dataclass(frozen=True)
+class MarkKey:
+    """One marks-page key: the codepoint it types, and the name it shows."""
+
+    char: str
+    name: str
+
+
+# ******************************************************************************
+MARKS: list[MarkKey] = [
+    MarkKey("\u0600", "Number Sign"),
+    MarkKey("\u0601", "Sign Sanah"),
+    MarkKey("\u0602", "Footnote Marker"),
+    MarkKey("\u0603", "Sign Safha"),
+    MarkKey("\u0604", "Sign Samvat"),
+    MarkKey("\u0610", "Sign Sallallahou Alayhe Wassallam"),
+    MarkKey("\u0611", "Sign Alayhe Assallam"),
+    MarkKey("\u0612", "Sign Rahmatullah Alayhe"),
+    MarkKey("\u0613", "Sign Radi Alllahou Anhu"),
+    MarkKey("\u0614", "Sign Takhallus"),
+    MarkKey("\u064b", "Fathatan"),
+    MarkKey("\u064c", "Dammatan"),
+    MarkKey("\u064d", "Kasratan"),
+    MarkKey("\u064e", "Zabar"),
+    MarkKey("\u064f", "Pesh"),
+    MarkKey("\u0650", "Zer"),
+    MarkKey("\u0651", "Shadda"),
+    MarkKey("\u0652", "Sukun"),
+    MarkKey("\u0653", "Maddah Above"),
+    MarkKey("\u0654", "Hamza Above"),
+    MarkKey("\u0655", "Hamza Below"),
+    MarkKey("\u0656", "Subscript Alef"),
+    MarkKey("\u0657", "Inverted Damma"),
+    MarkKey("\u0658", "Mark Noon Ghunnah"),
+    MarkKey("\u0670", "Superscript Alef"),
+]
+"""The marks and signs page in codepoint order: the numeral and honorific
+signs, the harakat with their tanween under their Urdu teaching names, the
+Quranic and orthographic marks, and the superscript alef. Every glyph was
+probed and renders in the key typeface, so the keys show their characters;
+the names are the hover tooltips."""
+
 COLUMNS_PER_ROW: int = 14
-"""Alphabet grid columns; 42 glyphs fill exactly three rows."""
+"""Grid columns shared by both pages: the 42 glyphs fill three rows, the
+25 marks fill 14 + 11."""
 
 GLYPH_FONT_SIZE: int = 20
 """The alphabet type size, shared by both densities (the key box shrinks)."""
@@ -153,7 +202,7 @@ METRICS: dict[Density, DensityMetrics] = {
 
 # ******************************************************************************
 class UrduKeyboardPanel(QWidget):
-    """The alphabet grid and its routing into the focused widget.
+    """The tabbed key pages and their routing into the focused widget.
 
     Every key types into whatever widget currently holds the keyboard
     focus, so the panel serves every focused field its host shows. The
@@ -166,16 +215,30 @@ class UrduKeyboardPanel(QWidget):
 
     # **************************************************************************
     def __init__(self, parent: QWidget | None = None) -> None:
-        """Lay out the glyph and control grids on ``parent``."""
+        """Lay out the tabbed key pages and the control grid on ``parent``."""
         super().__init__(parent)
         self._density = Density.Spaced
         self._glyphButtons: list[QPushButton] = []
         self._controlButtons: list[QPushButton] = []
         self._contentLayout = QHBoxLayout(self)
         self._contentLayout.addStretch()
+        self._tabs = QTabWidget()
+        self._tabs.setDocumentMode(True)
+        self._tabs.setTabPosition(QTabWidget.TabPosition.West)
+        self._alphabetPage = QWidget()
+        self._marksPage = QWidget()
         self._glyphGrid = QGridLayout()
+        self._marksGrid = QGridLayout()
         self._controlGrid = QGridLayout()
         self._buildCharacterGrid()
+        self._buildMarksGrid()
+        self._tabs.addTab(self._alphabetPage, "")
+        self._tabs.addTab(self._marksPage, "")
+        self._tabs.setTabIcon(0, swatch("primary"))
+        self._tabs.setTabIcon(1, swatch("secondary"))
+        self._tabs.setTabToolTip(0, "Urdu alphabet")
+        self._tabs.setTabToolTip(1, "Marks and signs")
+        self._contentLayout.addWidget(self._tabs)
         self._groupSpacer = QSpacerItem(0, 0, QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Minimum)
         self._contentLayout.addItem(self._groupSpacer)
         self._buildControlGrid()
@@ -207,7 +270,7 @@ class UrduKeyboardPanel(QWidget):
             button.setFixedSize(metrics.controlWidth, metrics.controlHeight)
             button.setText(key.label if density is Density.Spaced else key.glyph)
             button.setFont(controlFont)
-        for grid in (self._glyphGrid, self._controlGrid):
+        for grid in (self._glyphGrid, self._marksGrid, self._controlGrid):
             grid.setSpacing(metrics.gridSpacing)
             grid.setContentsMargins(0, 0, 0, 0)
         self._contentLayout.setContentsMargins(
@@ -236,12 +299,22 @@ class UrduKeyboardPanel(QWidget):
 
     # **************************************************************************
     def _buildCharacterGrid(self) -> None:
-        """Add the alphabet grid; rows run right to left, as Urdu reads."""
+        """Add the alphabet grid to the first page; rows run right to left."""
         for index, glyph in enumerate(ALPHABET):
             row = index // COLUMNS_PER_ROW
             col = (COLUMNS_PER_ROW - 1) - (index % COLUMNS_PER_ROW)
             self._glyphGrid.addWidget(self._createButton(glyph), row, col)
-        self._contentLayout.addLayout(self._glyphGrid)
+        self._alphabetPage.setLayout(self._glyphGrid)
+
+    # **************************************************************************
+    def _buildMarksGrid(self) -> None:
+        """Add the marks and signs grid to the second page, RTL like the first."""
+        for index, mark in enumerate(MARKS):
+            row = index // COLUMNS_PER_ROW
+            col = (COLUMNS_PER_ROW - 1) - (index % COLUMNS_PER_ROW)
+            button = self._createButton(mark.char, description=mark.name)
+            self._marksGrid.addWidget(button, row, col)
+        self._marksPage.setLayout(self._marksGrid)
 
     # **************************************************************************
     def _buildControlGrid(self) -> None:
@@ -249,17 +322,18 @@ class UrduKeyboardPanel(QWidget):
         for index, key in enumerate(CONTROLS):
             row = index // 2
             col = index % 2
-            button = self._createButton(key.label, isChar=False)
-            button.setToolTip(key.description)
+            button = self._createButton(key.label, isChar=False, description=key.description)
             button.clicked.connect(lambda _checked=False, a=key.action: self._performControl(a))
             self._controlGrid.addWidget(button, row, col)
         self._contentLayout.addLayout(self._controlGrid)
 
     # **************************************************************************
-    def _createButton(self, text: str, isChar: bool = True) -> QPushButton:
+    def _createButton(self, text: str, isChar: bool = True, description: str = "") -> QPushButton:
         """Create one key; the density pass sizes and styles it."""
         button = QPushButton(text)
         button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        if description:
+            button.setToolTip(description)
         if isChar:
             button.clicked.connect(lambda _checked=False, char=text: self._insertCharacter(char))
             self._glyphButtons.append(button)

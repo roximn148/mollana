@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
     QMainWindow,
     QPlainTextEdit,
     QPushButton,
+    QTabWidget,
     QWidget,
 )
 
@@ -25,6 +26,7 @@ from mollana.ui.keyboard import (
     ALPHABET,
     CONTROL_FONT_SIZE,
     GLYPH_FONT_SIZE,
+    MARKS,
     Density,
     UrduKeyboardDock,
     UrduKeyboardPanel,
@@ -35,6 +37,14 @@ from mollana.ui.keyboard import (
 def _glyphSize(panel: UrduKeyboardPanel) -> QSize:
     """The size of the first alphabet key."""
     return next(b for b in panel.findChildren(QPushButton) if b.text() == "\u0622").size()
+
+
+# ******************************************************************************
+def _tabs(widget: QWidget) -> QTabWidget:
+    """The widget's tab widget; every page contract reaches through it."""
+    tabs = widget.findChild(QTabWidget)
+    assert tabs is not None
+    return tabs
 
 
 # ******************************************************************************
@@ -117,14 +127,114 @@ def test_compactTightensSpacingAndMargins(qapp: QApplication) -> None:
     assert layout is not None
     assert layout.contentsMargins() == QMargins(2, 2, 2, 2)
 
+    # Only the control grid hangs off the top level; the tab widget is a
+    # widget item, and the two page grids live inside the tab pages.
     grids = [
         item.layout()
         for index in range(layout.count())
-        if (item := layout.itemAt(index)).layout() is not None
+        if (item := layout.itemAt(index)).layout() is not None and item.widget() is None
     ]
-    assert len(grids) == 2
-    assert all(grid.spacing() == 0 for grid in grids)
-    assert all(grid.contentsMargins() == QMargins(0, 0, 0, 0) for grid in grids)
+    assert len(grids) == 1
+    tabs = _tabs(panel)
+    pageGrids = [tabs.widget(index).layout() for index in range(tabs.count())]
+    assert len(pageGrids) == 2
+    for grid in [*grids, *pageGrids]:
+        assert grid is not None  # every page installed its grid
+        assert grid.spacing() == 0
+        assert grid.contentsMargins() == QMargins(0, 0, 0, 0)
+
+
+# ******************************************************************************
+def test_panelHasTwoColourCodedTabsOnTheLeft(qapp: QApplication) -> None:
+    """Two icon-only tabs run down the left of the keys: no text to rotate."""
+    panel = UrduKeyboardPanel()
+    tabs = _tabs(panel)
+    assert tabs.count() == 2
+    assert tabs.tabPosition() == QTabWidget.TabPosition.West
+    assert tabs.documentMode()
+    assert tabs.tabText(0) == ""  # no text: the swatches carry the identity
+    assert tabs.tabText(1) == ""
+    assert not tabs.tabIcon(0).isNull()
+    assert not tabs.tabIcon(1).isNull()
+    # The two swatches are distinct colours, not one colour twice.
+    first = tabs.tabIcon(0).pixmap(QSize(16, 16)).toImage()  # bound: live memory
+    second = tabs.tabIcon(1).pixmap(QSize(16, 16)).toImage()  # bound: live memory
+    assert bytes(first.constBits()) != bytes(second.constBits())
+
+
+# ******************************************************************************
+def test_theTabsNameThemselvesOnHover(qapp: QApplication) -> None:
+    """The textless tabs carry their descriptions as tooltips."""
+    panel = UrduKeyboardPanel()
+    tabs = _tabs(panel)
+    assert tabs.tabToolTip(0) == "Urdu alphabet"
+    assert tabs.tabToolTip(1) == "Marks and signs"
+
+
+# ******************************************************************************
+def test_alphabetPageKeepsTheFullAlphabet(qapp: QApplication) -> None:
+    """Tab 1 is the 42-glyph alphabet, verbatim and in order."""
+    panel = UrduKeyboardPanel()
+    tabs = _tabs(panel)
+    buttons = tabs.widget(0).findChildren(QPushButton)
+    assert [b.text() for b in buttons] == ALPHABET
+
+
+# ******************************************************************************
+def test_marksPageHoldsTheMarksInOrder(qapp: QApplication) -> None:
+    """Tab 2 carries the 25 marks and signs in the approved codepoint order."""
+    panel = UrduKeyboardPanel()
+    tabs = _tabs(panel)
+    buttons = tabs.widget(1).findChildren(QPushButton)
+    assert [b.text() for b in buttons] == [mark.char for mark in MARKS]
+    assert [b.toolTip() for b in buttons] == [mark.name for mark in MARKS]
+
+
+# ******************************************************************************
+def test_switchingTabsSwapsThePagesAndLeavesTheControls(qapp: QApplication) -> None:
+    """The tab strip picks the visible page; the control grid never moves."""
+    panel = UrduKeyboardPanel()
+    tabs = _tabs(panel)
+    assert tabs.widget(1).isHidden()  # page 2 starts hidden behind tab 1
+    tabs.setCurrentIndex(1)
+    assert tabs.currentIndex() == 1
+    assert not tabs.widget(1).isHidden()
+    assert tabs.widget(0).isHidden()
+    controls = {b.text(): b for b in panel.findChildren(QPushButton)}
+    for name in ("Del", "Bksp", "Home", "End"):
+        assert not tabs.isAncestorOf(controls[name])  # outside the tabs
+
+
+# ******************************************************************************
+def test_markKeyTypesItsOwnCodepoint(qapp: QApplication) -> None:
+    """Every marks key inserts its codepoint into the focused field."""
+    dock = UrduKeyboardDock()
+    tabs = _tabs(dock)
+    field = QLineEdit()
+    field.show()
+    field.setFocus()
+    qapp.processEvents()
+    buttons = tabs.widget(1).findChildren(QPushButton)
+    for button, mark in zip(buttons, MARKS, strict=True):
+        field.clear()
+        button.click()
+        assert field.text() == mark.char
+
+
+# ******************************************************************************
+def test_aMarkLandsAfterItsBaseCharacter(qapp: QApplication) -> None:
+    """A harakat key marks the letter before it: the mark joins the base."""
+    dock = UrduKeyboardDock()
+    tabs = _tabs(dock)
+    field = QLineEdit()
+    field.show()
+    field.setText("\u0628")  # bez stands as the base letter
+    field.setCursorPosition(1)
+    field.setFocus()
+    qapp.processEvents()
+    zabar = next(b for b in tabs.widget(1).findChildren(QPushButton) if b.text() == "\u064e")
+    zabar.click()
+    assert field.text() == "\u0628\u064e"
 
 
 # ******************************************************************************
@@ -150,12 +260,15 @@ def test_dockTakesThePanelBackSpaced(qapp: QApplication) -> None:
 
 # ******************************************************************************
 def test_dockBuildsCharacterAndControlGrid(qapp: QApplication) -> None:
-    """Every alphabet glyph sits in the grid in RTL order plus six controls."""
+    """Both pages sit in the dock: 42 glyphs, 25 marks, six controls."""
     dock = UrduKeyboardDock()
     buttons = dock.findChildren(QPushButton)
-    assert len(buttons) == 48  # 42 alphabet + 6 control buttons
-    assert [b.text() for b in buttons][0] == "\u0622"
-    assert {b.text() for b in buttons} >= {"Del", "Bksp", "Home", "End", "\u2190", "\u2192"}
+    assert len(buttons) == 73  # 42 alphabet + 25 marks + 6 control buttons
+    # The flat "first button" pin is gone: the tab widget's internal stack
+    # orders the pages, and each page's own test pins its order.
+    texts = {b.text() for b in buttons}
+    assert texts >= set(ALPHABET)
+    assert texts >= {"Del", "Bksp", "Home", "End", "\u2190", "\u2192"}
     assert all(b.focusPolicy() == Qt.FocusPolicy.NoFocus for b in buttons)
     assert dock.windowTitle() == "Urdu Keyboard"
     assert dock.allowedAreas() == Qt.DockWidgetArea.BottomDockWidgetArea

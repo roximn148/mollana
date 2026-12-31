@@ -43,6 +43,16 @@ BRAND_IMAGE: str = "mollana64.png"
 # The close glyph's muted red: fixed across themes, not drawn from the ink.
 CLOSE_INK: QColor = QColor(0xC0, 0x39, 0x2B)
 
+# The keyboard's tab swatches: semantic names resolved to palette roles at
+# render time. ``primary`` is the theme's accent (the selection colour,
+# spent on ``Highlight``); ``secondary`` is the red family (``BrightText``).
+# The two are distinguishable in every theme, so the tabs keep their
+# identity across a theme switch.
+SWATCH_ROLES: dict[str, QPalette.ColorRole] = {
+    "primary": QPalette.ColorRole.Highlight,
+    "secondary": QPalette.ColorRole.BrightText,
+}
+
 # Kebab-case reference name -> SVG stem, in ``imagesDir()``. The sets are
 # Phosphor, Energy Icons, and Fluent UI System Icons (MIT), and Material
 # Design Icons (Apache 2.0); all are credited in the About box.
@@ -276,6 +286,70 @@ class TintedIconEngine(QIconEngine):
 
 
 # ******************************************************************************
+class SwatchIconEngine(QIconEngine):
+    """A ``QIconEngine`` painting one solid palette-role colour.
+
+    The colour is read from the application palette at render time, never
+    captured at construction, so a swatch already installed on a tab
+    recolours when the theme changes: the same contract as the icon ink.
+    Tabs are never disabled, so the ``Disabled`` mode needs no remap.
+    """
+
+    # **************************************************************************
+    def __init__(self, name: str) -> None:
+        super().__init__()
+        self._name = name
+
+    # **************************************************************************
+    def clone(self) -> QIconEngine:
+        return SwatchIconEngine(self._name)
+
+    # **************************************************************************
+    def isNull(self) -> bool:
+        return False
+
+    # **************************************************************************
+    def iconName(self) -> str:
+        return self._name
+
+    # **************************************************************************
+    def key(self) -> str:
+        """The engine's serialisation identity: the swatch name."""
+        return self._name
+
+    # **************************************************************************
+    def scaledPixmap(self, size, mode, state, scale) -> QPixmap:
+        colour = _application().palette().color(SWATCH_ROLES[self._name])
+        target = QSize(
+            max(1, round(size.width() * scale)),
+            max(1, round(size.height() * scale)),
+        )
+        pixmap = QPixmap(target)
+        pixmap.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(pixmap)
+        try:
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(colour)
+            edge = min(target.width(), target.height())
+            rect = QRectF(0.0, 0.0, float(target.width()), float(target.height()))
+            painter.drawRoundedRect(rect, edge * 0.25, edge * 0.25)
+        finally:
+            painter.end()
+        pixmap.setDevicePixelRatio(scale)
+        return pixmap
+
+    # **************************************************************************
+    def paint(self, painter, rect, mode, state) -> None:
+        device = painter.device()
+        if device is not None:
+            scale = device.devicePixelRatio()
+        else:
+            scale = _application().devicePixelRatio()
+        painter.drawPixmap(rect, self.scaledPixmap(rect.size(), mode, state, scale))
+
+
+# ******************************************************************************
 def icon(name: str, ink: QColor | None = None) -> QIcon:
     """Return the theme-tinted icon for the kebab reference ``name``.
 
@@ -294,6 +368,19 @@ def icon(name: str, ink: QColor | None = None) -> QIcon:
 def appLogo() -> QIcon:
     """Return the brand logo: theme-independent and never tinted."""
     return QIcon(str(imagesDir() / BRAND_IMAGE))
+
+
+# ******************************************************************************
+def swatch(name: str) -> QIcon:
+    """Return the solid-colour tab swatch for the semantic name ``name``.
+
+    An unknown name returns a null ``QIcon`` and logs a warning, mirroring
+    :func:`icon`. The colour resolves from the palette at render time.
+    """
+    if name not in SWATCH_ROLES:
+        getLogger("ui").warning("unknown swatch name: %s", name)
+        return QIcon()
+    return QIcon(SwatchIconEngine(name))
 
 
 # ******************************************************************************
