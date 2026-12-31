@@ -29,8 +29,8 @@ from dataclasses import dataclass
 from enum import Enum
 
 from pyraya import PyRaya
-from PySide6.QtCore import QSize, Qt
-from PySide6.QtGui import QFont, QTextCursor
+from PySide6.QtCore import QEvent, QObject, QSize, Qt, Signal
+from PySide6.QtGui import QFont, QKeyEvent, QTextCursor
 from PySide6.QtWidgets import (
     QApplication,
     QDockWidget,
@@ -224,6 +224,37 @@ METRICS: dict[Density, DensityMetrics] = {
 
 
 # ******************************************************************************
+class _ShiftWatch(QObject):
+    """The application-level Shift watch, owned by the application.
+
+    A Shift key event goes to the focused widget, never to the keyboard
+    panel, so this watcher - which lives as long as the application - sees
+    every press and emits :attr:`shiftPressed`. Panels connect to it; the
+    connection dies with the panel, so the application's filter list never
+    holds a deleted object.
+    """
+
+    shiftPressed = Signal()
+
+    def __init__(self, parent: QObject | None = None) -> None:
+        super().__init__(parent)
+        app = QApplication.instance()
+        if app is not None:
+            app.installEventFilter(self)
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        """Emit on a Shift press (auto-repeat dropped); others pass through."""
+        if (
+            isinstance(event, QKeyEvent)
+            and event.type() is QEvent.Type.KeyPress
+            and event.key() == Qt.Key.Key_Shift
+            and not event.isAutoRepeat()
+        ):
+            self.shiftPressed.emit()
+        return super().eventFilter(watched, event)
+
+
+# ******************************************************************************
 class UrduKeyboardPanel(QWidget):
     """The tabbed key pages and their routing into the focused widget.
 
@@ -261,6 +292,15 @@ class UrduKeyboardPanel(QWidget):
         self._tabs.setTabIcon(1, swatch("secondary"))
         self._tabs.setTabToolTip(0, "Urdu alphabet")
         self._tabs.setTabToolTip(1, "Marks and signs")
+        # Shift key events go to the focused widget, never to this panel, so
+        # an application-owned watcher sees the press; the connection dies
+        # with the panel and the watcher never dangles.
+        app = QApplication.instance()
+        if app is not None:
+            watch = app.findChild(_ShiftWatch)
+            if watch is None:
+                watch = _ShiftWatch(app)
+            watch.shiftPressed.connect(self._toggleMarksPage)
         self._contentLayout.addWidget(self._tabs)
         self._groupSpacer = QSpacerItem(0, 0, QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Minimum)
         self._contentLayout.addItem(self._groupSpacer)
@@ -330,6 +370,11 @@ class UrduKeyboardPanel(QWidget):
         self._alphabetPage.setLayout(self._glyphGrid)
 
     # **************************************************************************
+    def _showAlphabetPage(self) -> None:
+        """Revert the tabs to the alphabet: a marks click carries the user home."""
+        self._tabs.setCurrentIndex(0)
+
+    # **************************************************************************
     def _buildMarksGrid(self) -> None:
         """Add the marks and signs grid to the second page, RTL like the first.
 
@@ -349,7 +394,18 @@ class UrduKeyboardPanel(QWidget):
         for offset, row in enumerate(MARKS_SIGN_ROWS):
             for col, char in enumerate(row):
                 self._marksGrid.addWidget(buttons[char], offset, (len(row) - 1) - col)
+        for button in buttons.values():
+            button.clicked.connect(self._showAlphabetPage)
         self._marksPage.setLayout(self._marksGrid)
+
+    # **************************************************************************
+    def _toggleMarksPage(self) -> None:
+        """Shift flips the tabs: alphabet to marks, marks back to alphabet.
+
+        A marks click is the other way home; the watch drops auto-repeat, so
+        a held key flips once instead of on every repeat.
+        """
+        self._tabs.setCurrentIndex(1 - self._tabs.currentIndex())
 
     # **************************************************************************
     def _buildControlGrid(self) -> None:

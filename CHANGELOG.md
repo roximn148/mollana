@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `preferences.toml` resets to the default.
 - Clicking a roman-input suggestion commits that suggestion — the row you
   clicked, not only the highlighted one — including the Learn row.
+- Pressing Shift on the on-screen keyboard flips between the alphabet and
+  the marks and signs page, and clicking a marks key reverts it to the
+  alphabet as well - the marks are one press away without touching the tab
+  strip.
 - The `+ [word]` Learn row now appears for every non-empty typed word, not
   only words without an exact match.
 - The View menu gains a Whitespace toggle that shows or hides whitespace

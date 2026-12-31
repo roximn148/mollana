@@ -8,8 +8,8 @@
 
 # ******************************************************************************
 from pyraya import PyRaya
-from PySide6.QtCore import QMargins, QSize, Qt
-from PySide6.QtGui import QTextCursor
+from PySide6.QtCore import QEvent, QMargins, QSize, Qt
+from PySide6.QtGui import QKeyEvent, QTextCursor
 from PySide6.QtWidgets import (
     QApplication,
     QDockWidget,
@@ -258,6 +258,54 @@ def test_marksPageArrangesColumnsRightToLeft(qapp: QApplication) -> None:
 
     # the sign block's third row is empty
     assert not any(row == 2 and col < 5 for row, col in position.values())
+
+
+# ******************************************************************************
+def test_shiftPressOpensTheMarksPageAndAMarksClickReverts(qapp: QApplication) -> None:
+    """Shift flips the tabs both ways; a marks click is the other way home.
+
+    The press needs no release to unwind: it flips alphabet to marks and
+    marks back, a held key's auto-repeat presses are dropped, and the marks
+    page's own clicks still revert it.
+    """
+    panel = UrduKeyboardPanel()
+    tabs = _tabs(panel)
+    field = QLineEdit()
+    field.show()
+    field.setFocus()
+    qapp.processEvents()
+
+    def pressShift() -> None:
+        QApplication.sendEvent(
+            qapp,
+            QKeyEvent(QEvent.Type.KeyPress, Qt.Key.Key_Shift, Qt.KeyboardModifier.NoModifier),
+        )
+
+    pressShift()
+    assert tabs.currentIndex() == 1
+
+    buttons = tabs.widget(1).findChildren(QPushButton)
+    first = buttons[0]
+    field.clear()
+    first.click()
+    assert field.text() == first.accessibleName()
+    assert tabs.currentIndex() == 0
+
+    pressShift()
+    assert tabs.currentIndex() == 1
+    pressShift()
+    assert tabs.currentIndex() == 0  # the flip works both ways
+
+    # the fifth positional argument is the auto-repeat flag
+    repeat = QKeyEvent(
+        QEvent.Type.KeyPress,
+        Qt.Key.Key_Shift,
+        Qt.KeyboardModifier.NoModifier,
+        "",
+        True,
+    )
+    QApplication.sendEvent(qapp, repeat)
+    assert tabs.currentIndex() == 0  # a held key's repeats do not flip
 
 
 # ******************************************************************************
