@@ -249,9 +249,7 @@ def test_newDocumentInheritsTheAssistToggle(qapp: QApplication, tmp_path: Path) 
 
 
 # ******************************************************************************
-def test_autosaveTimerStaysStoppedAtZeroInterval(
-    qapp: QApplication, tmp_path: Path
-) -> None:
+def test_autosaveTimerStaysStoppedAtZeroInterval(qapp: QApplication, tmp_path: Path) -> None:
     """An autosave interval of 0 turns the feature off: the timer never starts."""
     settings = StubSettings(Main=StubMain(AutoSaveInterval=0))
     window = _window(tmp_path, settings)
@@ -997,7 +995,7 @@ def test_iconsLoadFromTheImageFolder(qapp: QApplication, tmp_path: Path) -> None
 def test_aboutBoxCreditsTheIconSets(
     qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The about box credits every icon set the app draws glyphs from."""
+    """The about box credits every icon set and glyph font the app draws from."""
     window = _window(tmp_path)
     captured: list[str] = []
 
@@ -1007,15 +1005,18 @@ def test_aboutBoxCreditsTheIconSets(
     monkeypatch.setattr(QMessageBox, "about", staticmethod(fakeAbout))
     window.onAbout()
     fluentLink = (
-        '<a href="https://github.com/microsoft/fluentui-system-icons">'
-        "Fluent UI System Icons</a>"
+        '<a href="https://github.com/microsoft/fluentui-system-icons">Fluent UI System Icons</a>'
     )
     mdiLink = '<a href="https://pictogrammers.com/library/mdi/">Material Design Icons</a>'
+    notoLink = (
+        '<a href="https://fonts.google.com/noto/specimen/Noto+Naskh+Arabic">Noto Naskh Arabic</a>'
+    )
     credits = (
         '<a href="https://phosphoricons.com">Phosphor Icons</a>',
         '<a href="https://energyicons.com">Energy Icons</a>',
         fluentLink,
         mdiLink,
+        notoLink,
     )
     assert all(any(credit in text for text in captured) for credit in credits)
     assert all("Oxygen" not in text for text in captured)
@@ -1921,7 +1922,9 @@ def test_errorWalkGatesOnDocumentAndSpellCheck(qapp: QApplication, tmp_path: Pat
     editor = window.ui.tbwEditors.activeEditor()
     assert editor is not None
     editor.document().setModified(False)
-    window.close()# ******************************************************************************
+    window.close()  # ******************************************************************************
+
+
 def test_newDocumentInheritsTheSpellCheckSwitch(qapp: QApplication, tmp_path: Path) -> None:
     """After F5 off, a new document must not come back spell-checked."""
     window = _window(tmp_path)

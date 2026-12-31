@@ -8,7 +8,10 @@
 
 :class:`UrduKeyboardPanel` carries the keys and the routing: the character
 area is tabbed (the alphabet on one page, the marks and signs on the other)
-while the editing keys beside the tabs never move. Every click types into
+while the editing keys beside the tabs never move. The character keys are
+icon-only: their faces are the generated SVG glyphs of
+:func:`mollana.ui.theme.kbdIcon`, uniform on every machine, and the
+character a key types lives in its accessible name. Every click types into
 whatever widget holds the keyboard focus, so one panel serves the dock in the
 main window and the learn-word dialog alike. Characters are inserted into
 the focused :class:`QLineEdit` or :class:`QPlainTextEdit` (which covers
@@ -26,7 +29,7 @@ from dataclasses import dataclass
 from enum import Enum
 
 from pyraya import PyRaya
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QFont, QTextCursor
 from PySide6.QtWidgets import (
     QApplication,
@@ -44,7 +47,7 @@ from PySide6.QtWidgets import (
 )
 
 from mollana.ui.find_widget import FindWidget
-from mollana.ui.theme import swatch
+from mollana.ui.theme import kbdIcon, swatch
 
 # ******************************************************************************
 ALPHABET: list[str] = [
@@ -157,16 +160,13 @@ MARKS: list[MarkKey] = [
 ]
 """The marks and signs page in codepoint order: the numeral and honorific
 signs, the harakat with their tanween under their Urdu teaching names, the
-Quranic and orthographic marks, and the superscript alef. Every glyph was
-probed and renders in the key typeface, so the keys show their characters;
-the names are the hover tooltips."""
+Quranic and orthographic marks, and the superscript alef. The keys show
+the generated glyph faces (combining marks sit on a tatweel stroke that
+reads above or below the line); the names are the hover tooltips."""
 
 COLUMNS_PER_ROW: int = 14
 """Grid columns shared by both pages: the 42 glyphs fill three rows, the
 25 marks fill 14 + 11."""
-
-GLYPH_FONT_SIZE: int = 20
-"""The alphabet type size, shared by both densities (the key box shrinks)."""
 
 CONTROL_FONT_SIZE: int = 12
 """The control-key type size, shared by both densities."""
@@ -186,6 +186,7 @@ class DensityMetrics:
     """The dimensions one density applies, labelled for targeted edits."""
 
     glyphKey: int
+    glyphIcon: int
     controlWidth: int
     controlHeight: int
     gridSpacing: int
@@ -194,8 +195,8 @@ class DensityMetrics:
 
 
 METRICS: dict[Density, DensityMetrics] = {
-    Density.Spaced: DensityMetrics(45, 60, 45, 6, 45, 11),
-    Density.Compact: DensityMetrics(34, 48, 34, 0, 8, 2),
+    Density.Spaced: DensityMetrics(45, 28, 60, 45, 6, 45, 11),
+    Density.Compact: DensityMetrics(34, 21, 48, 34, 0, 8, 2),
 }
 """Spaced is the dock's baseline; Compact is the Add Word dialog's."""
 
@@ -261,11 +262,11 @@ class UrduKeyboardPanel(QWidget):
     def _applyMetrics(self, density: Density) -> None:
         """Apply one density's dimensions to the keys and layout."""
         metrics = METRICS[density]
-        glyphFont = self._keyFont(GLYPH_FONT_SIZE)
         controlFont = self._keyFont(CONTROL_FONT_SIZE)
+        iconSize = QSize(metrics.glyphIcon, metrics.glyphIcon)
         for button in self._glyphButtons:
             button.setFixedSize(metrics.glyphKey, metrics.glyphKey)
-            button.setFont(glyphFont)
+            button.setIconSize(iconSize)
         for button, key in zip(self._controlButtons, CONTROLS, strict=True):
             button.setFixedSize(metrics.controlWidth, metrics.controlHeight)
             button.setText(key.label if density is Density.Spaced else key.glyph)
@@ -328,16 +329,24 @@ class UrduKeyboardPanel(QWidget):
         self._contentLayout.addLayout(self._controlGrid)
 
     # **************************************************************************
-    def _createButton(self, text: str, isChar: bool = True, description: str = "") -> QPushButton:
-        """Create one key; the density pass sizes and styles it."""
-        button = QPushButton(text)
+    def _createButton(self, face: str, isChar: bool = True, description: str = "") -> QPushButton:
+        """Create one key; the density pass sizes and styles it.
+
+        A character key is icon-only: the generated glyph is its face and
+        ``face`` (the character it types) lives in its accessible name. A
+        control key carries its label as text.
+        """
+        button = QPushButton()
         button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         if description:
             button.setToolTip(description)
         if isChar:
-            button.clicked.connect(lambda _checked=False, char=text: self._insertCharacter(char))
+            button.setIcon(kbdIcon(face))
+            button.setAccessibleName(face)
+            button.clicked.connect(lambda _checked=False, char=face: self._insertCharacter(char))
             self._glyphButtons.append(button)
         else:
+            button.setText(face)
             self._controlButtons.append(button)
         return button
 

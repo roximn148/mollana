@@ -10,6 +10,8 @@ Presentation only, which is why this lives in :mod:`mollana.ui` rather than in
 :mod:`mollana.infra`. The icon catalogue maps kebab-case references to SVG
 stems; :class:`TintedIconEngine` tints each SVG with the active theme's ink
 at render time, so a theme switch recolours icons already installed on actions.
+The generated keyboard glyphs (:func:`kbdIcon`) live beside the catalogue in
+their own folder and share the same engine.
 """
 
 # ******************************************************************************
@@ -111,6 +113,15 @@ def imagesDir() -> Path:
 
 
 # ******************************************************************************
+def kbdDir() -> Path:
+    """Return the keyboard glyph folder, in a checkout or a frozen build."""
+    bundle = getattr(sys, "_MEIPASS", None)
+    if isinstance(bundle, str):
+        return Path(bundle) / "mollana" / "ui" / "resources" / "kbd"
+    return Path(__file__).resolve().parent / "resources" / "kbd"
+
+
+# ******************************************************************************
 def _tint(svg: bytes, ink: QColor) -> bytes:
     """Tint the painted primitives of ``svg`` with ``ink``.
 
@@ -125,11 +136,35 @@ def _tint(svg: bytes, ink: QColor) -> bytes:
 
 
 # ******************************************************************************
+def _fitRect(viewBox: QRectF, target: QSize) -> QRectF:
+    """The centred rectangle the viewBox fits into, proportions kept.
+
+    QtSvg stretches the viewBox to whatever rectangle it is given and does
+    not honour ``preserveAspectRatio``, so the SVG ``meet`` fit is computed
+    here: a glyph keeps its true proportions, centred in the box. A square
+    viewBox in a square target is untouched by it.
+    """
+    if viewBox.width() <= 0.0 or viewBox.height() <= 0.0:
+        return QRectF(0.0, 0.0, float(target.width()), float(target.height()))
+    factor = min(target.width() / viewBox.width(), target.height() / viewBox.height())
+    width = viewBox.width() * factor
+    height = viewBox.height() * factor
+    return QRectF(
+        (target.width() - width) / 2.0,
+        (target.height() - height) / 2.0,
+        width,
+        height,
+    )
+
+
+# ******************************************************************************
 def _render(svg: bytes, ink: QColor, size: QSize, scale: float) -> QPixmap:
     """Tint ``svg`` with ``ink`` and rasterise it at ``size`` times ``scale``.
 
-    The result is a ``QPixmap`` with ``devicePixelRatio`` of ``scale``, so a
-    HiDPI request renders at true device pixels rather than upscaled ones.
+    The viewBox is fitted to the target without stretching (see
+    :func:`_fitRect`). The result is a ``QPixmap`` with ``devicePixelRatio``
+    of ``scale``, so a HiDPI request renders at true device pixels rather
+    than upscaled ones.
     """
     renderer = QtSvg.QSvgRenderer(_tint(svg, ink))
     target = QSize(
@@ -140,7 +175,7 @@ def _render(svg: bytes, ink: QColor, size: QSize, scale: float) -> QPixmap:
     pixmap.fill(Qt.GlobalColor.transparent)
     painter = QPainter(pixmap)
     try:
-        renderer.render(painter, QRectF(0.0, 0.0, float(target.width()), float(target.height())))
+        renderer.render(painter, _fitRect(renderer.viewBoxF(), target))
     finally:
         painter.end()
     pixmap.setDevicePixelRatio(scale)
@@ -217,14 +252,16 @@ class TintedIconEngine(QIconEngine):
 
     The ink is read from the application palette at render time, never captured
     at construction, so an icon already installed on an action recolours when
-    the theme changes.
+    the theme changes. ``path`` overrides the catalogue lookup for a glyph
+    that lives outside the catalogue, such as a generated keyboard glyph.
     """
 
     # **************************************************************************
-    def __init__(self, name: str, ink: QColor | None = None) -> None:
+    def __init__(self, name: str, ink: QColor | None = None, path: Path | None = None) -> None:
         super().__init__()
         self._name = name
         self._ink_override = ink
+        self._path = path
 
     # **************************************************************************
     def clone(self) -> QIconEngine:
@@ -268,8 +305,11 @@ class TintedIconEngine(QIconEngine):
 
     # **************************************************************************
     def scaledPixmap(self, size, mode, state, scale) -> QPixmap:
-        stem = ICON_CATALOGUE[self._name]
-        svg = (imagesDir() / f"{stem}.svg").read_bytes()
+        if self._path is not None:
+            svg = self._path.read_bytes()
+        else:
+            stem = ICON_CATALOGUE[self._name]
+            svg = (imagesDir() / f"{stem}.svg").read_bytes()
         result = _render(svg, self._ink(), size, scale)
         if mode is QIcon.Mode.Disabled:
             result = _disabledRemap(result, self._anchor())
@@ -362,6 +402,33 @@ def icon(name: str, ink: QColor | None = None) -> QIcon:
         getLogger("ui").warning("unknown icon reference: %s", name)
         return QIcon()
     return QIcon(TintedIconEngine(name, ink))
+
+
+# ******************************************************************************
+def glyphStem(char: str) -> str:
+    """The SVG stem of one keyboard character: ``glyph-`` and its codepoint.
+
+    Codepoint stems, not transliterated letter names: stable forever, and
+    the human-facing names already live where they belong (the key tooltips
+    and accessible names).
+    """
+    return f"glyph-{ord(char):04x}"
+
+
+# ******************************************************************************
+def kbdIcon(char: str) -> QIcon:
+    """Return the theme-tinted keyboard glyph icon for ``char``.
+
+    A codepoint whose generated SVG is not in :func:`kbdDir` returns a null
+    ``QIcon`` and logs a warning, mirroring :func:`icon`. The ink follows
+    the theme at render time, like every catalogue icon.
+    """
+    stem = glyphStem(char)
+    path = kbdDir() / f"{stem}.svg"
+    if not path.is_file():
+        getLogger("ui").warning("no keyboard glyph for U+%04X", ord(char))
+        return QIcon()
+    return QIcon(TintedIconEngine(stem, path=path))
 
 
 # ******************************************************************************

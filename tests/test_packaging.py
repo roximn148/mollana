@@ -19,3 +19,11 @@ def test_pyinstallerShipsTheUiImages() -> None:
     spec = (ROOT / "mollana.spec").read_text(encoding="utf-8")
     entry = '(str(PACKAGE / "ui" / "resources" / "images"), "mollana/ui/resources/images")'
     assert entry in spec
+
+
+# ******************************************************************************
+def test_pyinstallerShipsTheKeyboardGlyphs() -> None:
+    """The spec must ship the generated glyph folder beside the frozen package."""
+    spec = (ROOT / "mollana.spec").read_text(encoding="utf-8")
+    entry = '(str(PACKAGE / "ui" / "resources" / "kbd"), "mollana/ui/resources/kbd")'
+    assert entry in spec

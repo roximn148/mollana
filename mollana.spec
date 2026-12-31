@@ -113,10 +113,11 @@ datas = [
     # includeBuiltIn=False, and Mollana never constructs the engine without
     # vocabularies — UrduWords5k.sym and the DefaultIndex.raif artifact are
     # never read.
-    # The window loads its icons (SVG catalogue, brand image, and .ico) from
-    # files, not from a compiled resource module, so the image folder travels
-    # beside the package.
+    # The window loads its icons (SVG catalogue, brand image, .ico, and the
+    # generated keyboard glyphs) from files, not from a compiled resource
+    # module, so those folders travel beside the package.
     (str(PACKAGE / "ui" / "resources" / "images"), "mollana/ui/resources/images"),
+    (str(PACKAGE / "ui" / "resources" / "kbd"), "mollana/ui/resources/kbd"),
     (str(ROOT / "LICENSE.txt"), "."),
 ]
 

@@ -155,7 +155,7 @@ def test_dialogMakesTheBorrowedKeyboardCompact(qapp: QApplication) -> None:
     """The dialog's context is the compact density, applied on adoption."""
     dialog, panel = _dialog("سلام")
     assert panel.density() is Density.Compact
-    glyph = next(b for b in panel.findChildren(QPushButton) if b.text() == "\u0622")
+    glyph = next(b for b in panel.findChildren(QPushButton) if b.accessibleName() == "\u0622")
     assert glyph.size() == QSize(34, 34)
 
 
@@ -225,7 +225,7 @@ def test_characterClickAppendsToTheDialogField(qapp: QApplication) -> None:
     assert field is not None
     assert not field.hasSelectedText()
 
-    button = next(b for b in dialog.findChildren(QPushButton) if b.text() == "\u0628")
+    button = next(b for b in dialog.findChildren(QPushButton) if b.accessibleName() == "\u0628")
     button.click()
     qapp.processEvents()
 
@@ -263,7 +263,7 @@ def test_modalDialogReceivesTheKeyClicks(qapp: QApplication) -> None:
 
     def typeAndAccept() -> None:
         assert dialog.findChildren(UrduKeyboardPanel) == [panel]
-        button = next(b for b in panel.findChildren(QPushButton) if b.text() == "\u0628")
+        button = next(b for b in panel.findChildren(QPushButton) if b.accessibleName() == "\u0628")
         QTest.mouseClick(button, Qt.MouseButton.LeftButton)  # the real delivery path
         qapp.processEvents()
         field = dialog.findChild(QLineEdit)

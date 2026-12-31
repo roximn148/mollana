@@ -14,6 +14,7 @@ from PySide6.QtGui import QColor, QIcon, QPalette, Qt
 from PySide6.QtWidgets import QApplication, QStyleFactory
 
 from mollana.infra.settings import Themes
+from mollana.ui.keyboard import ALPHABET, MARKS
 from mollana.ui.theme import (
     ICON_CATALOGUE,
     SWATCH_ROLES,
@@ -21,8 +22,11 @@ from mollana.ui.theme import (
     TintedIconEngine,
     _render,
     applyTheme,
+    glyphStem,
     icon,
     imagesDir,
+    kbdDir,
+    kbdIcon,
     swatch,
 )
 
@@ -202,6 +206,97 @@ def test_catalogueCoversExactlyTheImageFolder() -> None:
         "mollana.ico",
         "mollana64.png",
     }
+
+
+# ******************************************************************************
+def test_kbdFolderCoversExactlyTheKeyboardCodepoints() -> None:
+    """The glyph folder and the keyboard's codepoint lists agree in both directions.
+
+    Every alphabet letter and every mark has its ``glyph-<hex>.svg`` file,
+    and the folder holds nothing else: no stray glyph and no subdirectory.
+    """
+    codepoints = [ord(char) for char in ALPHABET] + [ord(mark.char) for mark in MARKS]
+    expected = {glyphStem(chr(cp)) for cp in codepoints}
+    directory = kbdDir()
+    assert all(entry.is_file() for entry in directory.iterdir())
+    assert {entry.stem for entry in directory.glob("glyph-*.svg")} == expected
+
+
+# ******************************************************************************
+def test_kbdIconTakesTheActiveThemeInk(qapp: QApplication) -> None:
+    """A keyboard glyph tints with the palette's WindowText, like a catalogue icon."""
+    ink = qapp.palette().color(QPalette.ColorRole.WindowText)
+    image = kbdIcon("\u0627").pixmap(QSize(16, 16)).toImage()
+    opaque = [
+        image.pixelColor(x, y)
+        for y in range(image.height())
+        for x in range(image.width())
+        if image.pixelColor(x, y).alpha() == 255
+    ]
+    assert opaque
+    assert all(colour == ink for colour in opaque)
+
+
+# ******************************************************************************
+def test_unknownKbdCharReturnsNullIcon(qapp: QApplication, caplog) -> None:
+    """A codepoint without a generated glyph is a null icon and a warning."""
+    with caplog.at_level(logging.WARNING):
+        result = kbdIcon("A")
+    assert result.isNull()
+    assert any("0041" in message for message in caplog.messages)
+
+
+# ******************************************************************************
+def test_renderFitsTheViewBoxWithoutStretching(qapp: QApplication) -> None:
+    """The glyph keeps its proportions: the viewBox fits the box, centred.
+
+    QtSvg stretches the viewBox to any rectangle it is given and ignores
+    ``preserveAspectRatio``, so ``_render`` computes the SVG ``meet`` fit
+    itself: a 10:1 wide rectangle in a square box becomes a wide, short,
+    centred band, never a stretched square.
+    """
+    wide = (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 10">'
+        '<path d="M0 0H100V10H0Z"/></svg>'
+    )
+    ink = qapp.palette().color(QPalette.ColorRole.WindowText)
+    image = _render(wide.encode("utf-8"), ink, QSize(28, 28), 1.0).toImage()
+    rows = [
+        y
+        for y in range(image.height())
+        if any(image.pixelColor(x, y).alpha() > 0 for x in range(image.width()))
+    ]
+    columns = [
+        x
+        for x in range(image.width())
+        if any(image.pixelColor(x, y).alpha() > 0 for y in range(image.height()))
+    ]
+    assert len(columns) >= 25  # as wide as the box allows
+    assert len(rows) <= 5  # a band, not a full box
+    assert min(rows) >= 10 and max(rows) <= 17  # centred vertically
+
+
+# ******************************************************************************
+def test_kbdGlyphsRenderUnstretched(qapp: QApplication) -> None:
+    """A tall narrow letter renders as a narrow stroke, not a stretched blob.
+
+    Alif's outline is far taller than wide; on a square key its true
+    proportions survive: the stroke reaches the full height and stays a
+    few pixels across.
+    """
+    image = kbdIcon("\u0627").pixmap(QSize(28, 28)).toImage()
+    columns = [
+        x
+        for x in range(image.width())
+        if any(image.pixelColor(x, y).alpha() > 0 for y in range(image.height()))
+    ]
+    rows = [
+        y
+        for y in range(image.height())
+        if any(image.pixelColor(x, y).alpha() > 0 for x in range(image.width()))
+    ]
+    assert len(rows) >= 24  # the stroke reaches near the full height
+    assert len(columns) <= 8  # and stays narrow: the true proportion
 
 
 # ******************************************************************************

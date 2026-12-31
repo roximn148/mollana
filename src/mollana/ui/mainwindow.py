@@ -1225,6 +1225,9 @@ class MainWindow(QMainWindow):
             "Fluent UI System Icons</a>, licensed under the MIT License, and "
             '<a href="https://pictogrammers.com/library/mdi/">Material Design '
             "Icons</a>, licensed under the Apache 2.0 License.</li>"
+            "<li>Keyboard glyphs derived from "
+            '<a href="https://fonts.google.com/noto/specimen/Noto+Naskh+Arabic">'
+            "Noto Naskh Arabic</a>, licensed under the SIL Open Font License.</li>"
             "</ul>",
         )
 

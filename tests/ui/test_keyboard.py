@@ -25,7 +25,6 @@ from mollana.ui.find_widget import FindWidget
 from mollana.ui.keyboard import (
     ALPHABET,
     CONTROL_FONT_SIZE,
-    GLYPH_FONT_SIZE,
     MARKS,
     Density,
     UrduKeyboardDock,
@@ -34,9 +33,15 @@ from mollana.ui.keyboard import (
 
 
 # ******************************************************************************
+def _glyphButton(panel: UrduKeyboardPanel, char: str) -> QPushButton:
+    """The alphabet key that types ``char``: identity lives in the name."""
+    return next(b for b in panel.findChildren(QPushButton) if b.accessibleName() == char)
+
+
+# ******************************************************************************
 def _glyphSize(panel: UrduKeyboardPanel) -> QSize:
     """The size of the first alphabet key."""
-    return next(b for b in panel.findChildren(QPushButton) if b.text() == "\u0622").size()
+    return _glyphButton(panel, "\u0622").size()
 
 
 # ******************************************************************************
@@ -64,9 +69,10 @@ def test_compactDensityPacksKeysAndUsesGlyphs(qapp: QApplication) -> None:
     panel.setDensity(Density.Compact)
     assert panel.density() is Density.Compact
 
-    glyphs = [b for b in panel.findChildren(QPushButton) if b.text() in ALPHABET]
+    glyphs = [b for b in panel.findChildren(QPushButton) if b.accessibleName() in ALPHABET]
     assert len(glyphs) == 42
     assert all(b.size() == QSize(34, 34) for b in glyphs)
+    assert all(b.iconSize() == QSize(21, 21) for b in glyphs)
 
     labels = {b.text(): b for b in panel.findChildren(QPushButton)}
     for glyph in ("\u21a4", "\u2715", "\u21e4", "\u21e5", "\u2190", "\u2192"):
@@ -80,16 +86,14 @@ def test_controlTypeIsTheSameInBothDensities(qapp: QApplication) -> None:
     """Density changes geometry only, never the key typeface."""
     panel = UrduKeyboardPanel()
     control = next(b for b in panel.findChildren(QPushButton) if b.text() == "Bksp")
-    glyph = next(b for b in panel.findChildren(QPushButton) if b.text() == "\u0622")
+    glyph = _glyphButton(panel, "\u0622")
     spacedControlFont = control.font()
-    spacedGlyphFont = glyph.font()
     assert ["Calibri", "Arial"] == spacedControlFont.families()
     assert spacedControlFont.pixelSize() == CONTROL_FONT_SIZE
-    assert spacedGlyphFont.pixelSize() == GLYPH_FONT_SIZE
 
     panel.setDensity(Density.Compact)
     assert control.font() == spacedControlFont
-    assert glyph.font() == spacedGlyphFont
+    assert glyph.text() == ""  # the icon key carries no text at any density
     assert not control.styleSheet()  # colour comes from the palette, not a sheet
 
 
@@ -106,15 +110,30 @@ def test_controlKeysCarryTheirWordsAsTooltips(qapp: QApplication) -> None:
 
 
 # ******************************************************************************
-def test_glyphTypeSizeIsTheSameInBothDensities(qapp: QApplication) -> None:
-    """The alphabet type stays at the shared 20 px; only the key box shrinks."""
+def test_glyphIconScalesWithTheKeyBox(qapp: QApplication) -> None:
+    """The icon key's artwork scales with the density's key box."""
     panel = UrduKeyboardPanel()
-    glyph = next(b for b in panel.findChildren(QPushButton) if b.text() == "\u0622")
-    assert glyph.font().pixelSize() == GLYPH_FONT_SIZE
+    glyph = _glyphButton(panel, "\u0622")
+    assert glyph.iconSize() == QSize(28, 28)
 
     panel.setDensity(Density.Compact)
-    assert glyph.font().pixelSize() == GLYPH_FONT_SIZE
+    assert glyph.iconSize() == QSize(21, 21)
     assert glyph.size() == QSize(34, 34)
+
+
+# ******************************************************************************
+def test_characterKeysAreIconOnly(qapp: QApplication) -> None:
+    """Character keys carry no text: the glyph icon is the face, the accessible
+    name is the character, and the icon scales with the density."""
+    panel = UrduKeyboardPanel()
+    chars = [b for b in panel.findChildren(QPushButton) if b.accessibleName()]
+    assert len(chars) == 67  # 42 alphabet + 25 marks
+    assert all(b.text() == "" for b in chars)
+    assert all(not b.icon().isNull() for b in chars)
+    assert all(b.iconSize() == QSize(28, 28) for b in chars)
+
+    panel.setDensity(Density.Compact)
+    assert all(b.iconSize() == QSize(21, 21) for b in chars)
 
 
 # ******************************************************************************
@@ -177,7 +196,8 @@ def test_alphabetPageKeepsTheFullAlphabet(qapp: QApplication) -> None:
     panel = UrduKeyboardPanel()
     tabs = _tabs(panel)
     buttons = tabs.widget(0).findChildren(QPushButton)
-    assert [b.text() for b in buttons] == ALPHABET
+    assert [b.accessibleName() for b in buttons] == ALPHABET
+    assert all(b.text() == "" for b in buttons)
 
 
 # ******************************************************************************
@@ -186,7 +206,7 @@ def test_marksPageHoldsTheMarksInOrder(qapp: QApplication) -> None:
     panel = UrduKeyboardPanel()
     tabs = _tabs(panel)
     buttons = tabs.widget(1).findChildren(QPushButton)
-    assert [b.text() for b in buttons] == [mark.char for mark in MARKS]
+    assert [b.accessibleName() for b in buttons] == [mark.char for mark in MARKS]
     assert [b.toolTip() for b in buttons] == [mark.name for mark in MARKS]
 
 
@@ -232,7 +252,9 @@ def test_aMarkLandsAfterItsBaseCharacter(qapp: QApplication) -> None:
     field.setCursorPosition(1)
     field.setFocus()
     qapp.processEvents()
-    zabar = next(b for b in tabs.widget(1).findChildren(QPushButton) if b.text() == "\u064e")
+    zabar = next(
+        b for b in tabs.widget(1).findChildren(QPushButton) if b.accessibleName() == "\u064e"
+    )
     zabar.click()
     assert field.text() == "\u0628\u064e"
 
@@ -266,8 +288,9 @@ def test_dockBuildsCharacterAndControlGrid(qapp: QApplication) -> None:
     assert len(buttons) == 73  # 42 alphabet + 25 marks + 6 control buttons
     # The flat "first button" pin is gone: the tab widget's internal stack
     # orders the pages, and each page's own test pins its order.
+    names = {b.accessibleName() for b in buttons if b.accessibleName()}
     texts = {b.text() for b in buttons}
-    assert texts >= set(ALPHABET)
+    assert names >= set(ALPHABET)
     assert texts >= {"Del", "Bksp", "Home", "End", "\u2190", "\u2192"}
     assert all(b.focusPolicy() == Qt.FocusPolicy.NoFocus for b in buttons)
     assert dock.windowTitle() == "Urdu Keyboard"
@@ -305,10 +328,10 @@ def test_characterClickInsertsIntoTheFocusedField(qapp: QApplication) -> None:
     qapp.processEvents()
     buttons = dock.findChildren(QPushButton)
     buttons[0].click()
-    assert field.text() == buttons[0].text()
+    assert field.text() == buttons[0].accessibleName()
     field.selectAll()
     buttons[3].click()
-    assert field.text() == buttons[3].text()  # selection was replaced, not appended
+    assert field.text() == buttons[3].accessibleName()  # replaced, not appended
 
 
 # ******************************************************************************
@@ -359,10 +382,10 @@ def test_characterClickInsertsIntoTheFocusedEditor(qapp: QApplication) -> None:
     qapp.processEvents()
     buttons = dock.findChildren(QPushButton)
     buttons[0].click()
-    assert editor.toPlainText() == "salam" + buttons[0].text()
+    assert editor.toPlainText() == "salam" + buttons[0].accessibleName()
     editor.selectAll()
     buttons[2].click()
-    assert editor.toPlainText() == buttons[2].text()  # selection was replaced, not appended
+    assert editor.toPlainText() == buttons[2].accessibleName()  # replaced, not appended
 
 
 # ******************************************************************************
@@ -413,7 +436,7 @@ def test_keyboardTypesIntoTheActivePyrayaEditor(qapp: QApplication) -> None:
     qapp.processEvents()
     buttons = dock.findChildren(QPushButton)
     buttons[0].click()
-    assert editor.toPlainText() == "salam" + buttons[0].text()
+    assert editor.toPlainText() == "salam" + buttons[0].accessibleName()
 
 
 # ******************************************************************************
@@ -441,7 +464,7 @@ def test_consecutiveKeysTypeIntoTheActivePyrayaDocument(qapp: QApplication) -> N
     for _ in range(3):
         buttons[0].click()
         qapp.processEvents()
-    assert editor.toPlainText() == "سلام" + buttons[0].text() * 3
+    assert editor.toPlainText() == "سلام" + buttons[0].accessibleName() * 3
 
     selection = QTextCursor(editor.textCursor())
     selection.setPosition(0)
@@ -450,7 +473,7 @@ def test_consecutiveKeysTypeIntoTheActivePyrayaDocument(qapp: QApplication) -> N
     qapp.processEvents()
     buttons[4].click()
     qapp.processEvents()
-    assert editor.toPlainText().startswith(buttons[4].text())  # selection replaced
+    assert editor.toPlainText().startswith(buttons[4].accessibleName())  # replaced
     host.close()
 
 
@@ -472,7 +495,7 @@ def test_keyboardTypesIntoTheFindFieldsInPlace(qapp: QApplication) -> None:
 
     keys = dock.findChildren(QPushButton)
     keys[0].click()
-    assert widget.findField.text() == keys[0].text()
+    assert widget.findField.text() == keys[0].accessibleName()
     assert editor.toPlainText() == "abc"  # nothing leaked to the editor
     controls = {b.text(): b for b in dock.findChildren(QPushButton)}
     controls["Bksp"].click()  # the control keys act in place as well
@@ -482,7 +505,7 @@ def test_keyboardTypesIntoTheFindFieldsInPlace(qapp: QApplication) -> None:
     widget.replaceField.setFocus()
     qapp.processEvents()
     keys[1].click()
-    assert widget.replaceField.text() == keys[1].text()
+    assert widget.replaceField.text() == keys[1].accessibleName()
     assert editor.toPlainText() == "abc"
 
 

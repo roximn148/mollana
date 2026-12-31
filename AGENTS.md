@@ -57,9 +57,11 @@ src/mollana/
     ├── keyboard.py         # UrduKeyboardPanel + UrduKeyboardDock — one keyboard, typed into the focused widget
     ├── learn_dialog.py     # LearnWordDialog — Add Word entry borrowing the dock's keyboard
     ├── preferences_dialog.py # PreferencesDialog — every setting seeded, written back, saved
-    ├── theme.py            # palette application, icon catalogue, tinting engine, tab swatches
-    └── resources/images/   # Phosphor, Energy, Fluent, and Material Design SVG icons, the brand PNG, and the installer .ico
+    ├── theme.py            # palette application, icon catalogue, tinting engine, tab swatches, keyboard glyphs
+    ├── resources/images/   # Phosphor, Energy, Fluent, and Material Design SVG icons, the brand PNG, and the installer .ico
+    └── resources/kbd/      # generated keyboard glyph SVGs, one per codepoint
 tests/                      # pytest; conftest sets QT_QPA_PLATFORM=offscreen
+scripts/generate-kbd-glyphs.py  # font -> keyboard glyph SVGs (build-time asset step)
 scripts/generate-win-setup.bat  # PyInstaller -> Inno Setup
 mollana.spec                # PyInstaller definition (onedir + version resource)
 installer/mollana.iss       # Inno Setup 6 per-user installer
@@ -79,6 +81,7 @@ Python **3.13**, managed with **uv**. Always go through `uv`.
 | Sync deps               | `uv sync`                                   |
 | Run the app             | `uv run mollana` or `uv run python -m mollana` |
 | Freeze the app          | `uv run pyinstaller --clean --noconfirm mollana.spec` |
+| Generate keyboard glyphs | `uv run --with fonttools python scripts\generate-kbd-glyphs.py --font <font>` |
 | Build the installer     | `scripts\generate-win-setup.bat` (needs Inno Setup 6) |
 | Lint                    | `uv run ruff check .`                       |
 | Format                  | `uv run ruff format`                        |
@@ -183,6 +186,14 @@ stored in the dictionary catalogue.
   rather than an error, so the UI contract test checks that every icon-bearing action is
   non-null, and a catalogue test asserts the catalogue and the image folder agree in both
   directions.
+- Keyboard character keys are icon-only: `scripts/generate-kbd-glyphs.py` (build-time,
+  `uv run --with fonttools ... --font <font>`) extracts every ALPHABET/MARKS codepoint's
+  outline into `resources/kbd/glyph-<hex>.svg`, and the spec ships that folder like the
+  images folder. The shipped SVGs derive from Noto Naskh Arabic (SIL OFL; the About
+  credit must name whichever font was used). Combining marks compose on a tatweel stroke
+  so above/below reads; QtSvg stretches SVGs and ignores `preserveAspectRatio`, so
+  `theme._render` computes the SVG `meet` fit itself. A theme test pins the folder to
+  the codepoint lists in both directions.
 - `RSettings()` looks argument-less but confz supplies `Main` from `TomlSource`. The field
   has a default so type checkers accept the call; the TOML source still overrides it.
 - `TomlLoader.populate_config` must keep confz's `config_source` parameter name, and the
