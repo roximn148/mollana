@@ -496,6 +496,7 @@ class MainWindowUi:
         self.menuView.addAction(self.actionLineNumbers)
         self.menuView.addAction(self.actionWhitespace)
         self.menuView.addAction(self.actionRegionHighlight)
+        self.menuView.addAction(self.actionWordWrap)
 
         self.menuFile.addAction(self.actionNew)
         self.menuFile.addAction(self.actionOpen)
@@ -528,7 +529,6 @@ class MainWindowUi:
         self.menuEdit.addAction(self.actionNextError)
         self.menuEdit.addAction(self.actionPreviousError)
 
-        self.menuFormat.addAction(self.actionWordWrap)
         self.menuFormat.addAction(self.actionSpellChecker)
         self.menuFormat.addAction(self.actionAssistMode)
         self.menuFormat.addAction(self.actionAutoEnveloping)
@@ -557,9 +557,9 @@ class MainWindowUi:
         self.viewToolBar.addAction(self.actionLineNumbers)
         self.viewToolBar.addAction(self.actionWhitespace)
         self.viewToolBar.addAction(self.actionRegionHighlight)
+        self.viewToolBar.addAction(self.actionWordWrap)
 
         self.formatToolBar = _makeToolBar(window, "formatToolBar", "Format")
-        self.formatToolBar.addAction(self.actionWordWrap)
         self.formatToolBar.addAction(self.actionSpellChecker)
         self.formatToolBar.addAction(self.actionAssistMode)
         self.formatToolBar.addAction(self.actionAutoEnveloping)

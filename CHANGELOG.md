@@ -31,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Word Wrap moved from the Format menu and toolbar to the View menu and
+  toolbar, joining the other view toggles.
 - The proofread dialog is no longer modal: Mollana stays usable while it is
   open — the on-screen keyboard keeps working — its suggestion row scrolls
   when the suggestions overflow, and its label carries the live suggestion

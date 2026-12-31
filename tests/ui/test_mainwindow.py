@@ -752,9 +752,9 @@ def test_menusAndToolbarKeepTheirContract(qapp: QApplication, tmp_path: Path) ->
         "actionLineNumbers",
         "actionWhitespace",
         "actionRegionHighlight",
+        "actionWordWrap",
     ]
     assert _menuEntries(window.ui.menuFormat) == [
-        "actionWordWrap",
         "actionSpellChecker",
         "actionAssistMode",
         "actionAutoEnveloping",
@@ -785,10 +785,10 @@ def test_menusAndToolbarKeepTheirContract(qapp: QApplication, tmp_path: Path) ->
         "actionLineNumbers",
         "actionWhitespace",
         "actionRegionHighlight",
+        "actionWordWrap",
     ]
     assert window.ui.formatToolBar.windowTitle() == "Format"
     assert [a.objectName() for a in window.ui.formatToolBar.actions()] == [
-        "actionWordWrap",
         "actionSpellChecker",
         "actionAssistMode",
         "actionAutoEnveloping",
