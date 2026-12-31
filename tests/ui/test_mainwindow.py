@@ -76,6 +76,7 @@ class StubEditor:
     WordWrap: bool = True
     Whitespace: bool = False
     RegionWash: bool = True
+    AssistMode: bool = True
     Style: EditorStyles = EditorStyles.Plain
 
 
@@ -206,6 +207,44 @@ def test_whitespaceSeedsFromPreferences(qapp: QApplication, tmp_path: Path) -> N
     window = _window(tmp_path, settings)
     assert window.ui.actionWhitespace.isChecked()
     assert not settings.saved  # the startup seed must not rewrite the file
+    window.close()
+
+
+# ******************************************************************************
+def test_assistModeTogglePersistsItsSetting(qapp: QApplication, tmp_path: Path) -> None:
+    """The assist-mode toggle remembers its state like its sibling toggles."""
+    settings = StubSettings()
+    window = _window(tmp_path, settings)
+    assert window.ui.actionAssistMode.isChecked()  # on until asked
+
+    window.ui.actionAssistMode.setChecked(False)
+    assert window.settings.Editor.AssistMode is False
+    assert window.settings.saved  # the choice was persisted
+
+    window.ui.actionAssistMode.setChecked(True)
+    assert window.settings.Editor.AssistMode is True
+    window.close()
+
+
+# ******************************************************************************
+def test_assistModeSeedsFromPreferences(qapp: QApplication, tmp_path: Path) -> None:
+    """The persisted state seeds the action at startup, without rewriting the file."""
+    settings = StubSettings(Editor=StubEditor(AssistMode=False))
+    window = _window(tmp_path, settings)
+    assert not window.ui.actionAssistMode.isChecked()
+    assert not settings.saved  # the startup seed must not rewrite the file
+    window.close()
+
+
+# ******************************************************************************
+def test_newDocumentInheritsTheAssistToggle(qapp: QApplication, tmp_path: Path) -> None:
+    """Documents opened after the toggle follow the persisted choice."""
+    settings = StubSettings(Editor=StubEditor(AssistMode=False))
+    window = _window(tmp_path, settings)
+    window.onNew()
+    editor = window.ui.tbwEditors.activeEditor()
+    assert editor is not None
+    assert not editor.isAssistEnabled()
     window.close()
 
 
@@ -505,6 +544,7 @@ class StubEditor:
     WordWrap = True
     Whitespace = False
     RegionWash = True
+    AssistMode = True
     Style = EditorStyles.Plain
 
 

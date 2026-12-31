@@ -136,6 +136,12 @@ class EditorConfig(BaseModel):
         default=True,
         description="Show the region highlight in the editor. Default is true",
     )
+    AssistMode: bool = Field(
+        default=True,
+        description=(
+            "Enable real-time roman substitution (assist mode) in every editor. Default is true"
+        ),
+    )
     Style: EditorStyles = Field(
         default=EditorStyles.Plain,
         description=f"Editor style ({'|'.join(EditorStyles)}). Default is Plain",

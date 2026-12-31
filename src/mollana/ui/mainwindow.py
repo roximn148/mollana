@@ -90,6 +90,7 @@ class MainWindow(QMainWindow):
         self.ui.actionWordWrap.setChecked(self.settings.Editor.WordWrap)
         self.ui.actionWhitespace.setChecked(self.settings.Editor.Whitespace)
         self.ui.actionRegionHighlight.setChecked(self.settings.Editor.RegionWash)
+        self.ui.actionAssistMode.setChecked(self.settings.Editor.AssistMode)
         self.autoSaveTimer = QTimer(self)
         self.autoSaveTimer.setInterval(self.settings.Main.AutoSaveInterval * 60_000)
         self.autoSaveTimer.timeout.connect(self.onAutoSave)
@@ -1015,8 +1016,10 @@ class MainWindow(QMainWindow):
 
     # **************************************************************************
     def onAssistMode(self, enabled: bool) -> None:
-        """Apply the assist-mode toggle to every open editor."""
+        """Apply the assist-mode toggle to every open editor, and remember it."""
         self.ui.tbwEditors.setAssistEnabled(enabled)
+        self.settings.Editor.AssistMode = enabled
+        self.settings.save()
 
     # **************************************************************************
     def onLineNumbers(self, enabled: bool) -> None:

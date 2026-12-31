@@ -51,6 +51,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Word Wrap toggle now persists across sessions: its state is saved in
   preferences, restored on the next launch, and applied live when settled
   in Preferences.
+- The Assist Mode toggle now persists across sessions: its state is saved
+  in preferences and seeds the menu action and the toolbar button at the
+  next launch.
 - In the Preferences dialog, the Editor group leads with the editor style
   and the toggle checkboxes follow it; their labels no longer repeat
   "in the editor".

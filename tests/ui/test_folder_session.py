@@ -53,6 +53,7 @@ class StubEditor:
     WordWrap: bool = True
     Whitespace: bool = False
     RegionWash: bool = True
+    AssistMode: bool = True
     Style: EditorStyles = EditorStyles.Plain
 
 

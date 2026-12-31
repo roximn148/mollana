@@ -208,6 +208,7 @@ def test_editorDefaultsSwitchBothFeaturesOn() -> None:
     assert config.AutoEnveloping is True
     assert config.WordWrap is True
     assert config.RegionWash is True
+    assert config.AssistMode is True
     assert config.Style is EditorStyles.Plain
 
 
@@ -222,7 +223,8 @@ def test_settingsLoadTheEditorValues(tmp_path: Path) -> None:
     source = TomlSource(tomlFile=tmp_path / CONFIG_FILENAME)
     source.tomlFile.write_text(
         "[Editor]\nLineNumbers = false\nAutoEnveloping = false\n"
-        'WordWrap = false\nWhitespace = true\nRegionWash = false\nStyle = "Notebook"\n',
+        'WordWrap = false\nWhitespace = true\nRegionWash = false\n'
+        'AssistMode = false\nStyle = "Notebook"\n',
         encoding="utf-8",
     )
     with RSettings.change_config_sources(source):
@@ -232,6 +234,7 @@ def test_settingsLoadTheEditorValues(tmp_path: Path) -> None:
         assert settings.Editor.WordWrap is False
         assert settings.Editor.Whitespace is True
         assert settings.Editor.RegionWash is False
+        assert settings.Editor.AssistMode is False
         assert settings.Editor.Style is EditorStyles.Notebook
 
 
@@ -245,6 +248,7 @@ def test_saveWritesTheEditorValues(tmp_path: Path) -> None:
         settings.Editor.WordWrap = False
         settings.Editor.Whitespace = True
         settings.Editor.RegionWash = False
+        settings.Editor.AssistMode = False
         settings.Editor.Style = EditorStyles.Notebook
         settings.save()
 
@@ -254,6 +258,7 @@ def test_saveWritesTheEditorValues(tmp_path: Path) -> None:
     assert data["Editor"]["WordWrap"] is False
     assert data["Editor"]["Whitespace"] is True
     assert data["Editor"]["RegionWash"] is False
+    assert data["Editor"]["AssistMode"] is False
     assert data["Editor"]["Style"] == "Notebook"
 
 
