@@ -85,6 +85,9 @@ def test_dialogGroupsItsFields(qapp: QApplication, tmp_path: Path) -> None:
             application = groups["Application"]
             assert application.findChild(QComboBox, "fieldTheme") is not None
             assert application.findChild(QComboBox, "fieldLogLevel") is not None
+            assert application.findChild(QSpinBox, "fieldRecentMaxCount") is not None
+            assert application.findChild(QSpinBox, "fieldRecentFoldersMaxCount") is not None
+            assert application.findChild(QSpinBox, "fieldAutoSaveInterval") is not None
             assert application.findChild(QCheckBox, "fieldLearnDlgKeyboard") is not None
             editor = groups["Editor"]
             assert editor.findChild(QComboBox, "fieldEditorStyle") is not None
@@ -113,6 +116,9 @@ def test_dialogSeedsFromSettings(qapp: QApplication, tmp_path: Path) -> None:
         settings.Editor.FontFamily = "Noto Nastaliq Urdu"
         settings.Editor.FontSize = 18.0
         settings.Keyboard.LearnDlgKbdAlwaysOn = False
+        settings.Main.RecentMaxCount = 7
+        settings.Main.RecentFoldersMaxCount = 3
+        settings.Main.AutoSaveInterval = 15
         settings.Editor.LineNumbers = False
         settings.Editor.AutoEnveloping = False
         settings.Editor.WordWrap = False
@@ -139,6 +145,20 @@ def test_dialogSeedsFromSettings(qapp: QApplication, tmp_path: Path) -> None:
             learnCheck = dialog.findChild(QCheckBox, "fieldLearnDlgKeyboard")
             assert learnCheck is not None
             assert learnCheck.isChecked() is False
+            # The spins take their ranges from the settings model's limits.
+            recentMaxSpin = dialog.findChild(QSpinBox, "fieldRecentMaxCount")
+            assert recentMaxSpin is not None
+            assert recentMaxSpin.value() == 7
+            assert (recentMaxSpin.minimum(), recentMaxSpin.maximum()) == (1, 25)
+            recentFoldersSpin = dialog.findChild(QSpinBox, "fieldRecentFoldersMaxCount")
+            assert recentFoldersSpin is not None
+            assert recentFoldersSpin.value() == 3
+            assert (recentFoldersSpin.minimum(), recentFoldersSpin.maximum()) == (1, 25)
+            autoSaveSpin = dialog.findChild(QSpinBox, "fieldAutoSaveInterval")
+            assert autoSaveSpin is not None
+            assert autoSaveSpin.value() == 15
+            assert (autoSaveSpin.minimum(), autoSaveSpin.maximum()) == (1, 60)
+            assert autoSaveSpin.suffix() == " min"
             lineNumbersCheck = dialog.findChild(QCheckBox, "fieldLineNumbers")
             assert lineNumbersCheck is not None
             assert lineNumbersCheck.isChecked() is False
@@ -220,6 +240,15 @@ def test_okWritesBackAndSaves(qapp: QApplication, tmp_path: Path) -> None:
             learnCheck = dialog.findChild(QCheckBox, "fieldLearnDlgKeyboard")
             assert learnCheck is not None
             learnCheck.setChecked(False)
+            recentMaxSpin = dialog.findChild(QSpinBox, "fieldRecentMaxCount")
+            assert recentMaxSpin is not None
+            recentMaxSpin.setValue(20)
+            recentFoldersSpin = dialog.findChild(QSpinBox, "fieldRecentFoldersMaxCount")
+            assert recentFoldersSpin is not None
+            recentFoldersSpin.setValue(5)
+            autoSaveSpin = dialog.findChild(QSpinBox, "fieldAutoSaveInterval")
+            assert autoSaveSpin is not None
+            autoSaveSpin.setValue(30)
             lineNumbersCheck = dialog.findChild(QCheckBox, "fieldLineNumbers")
             assert lineNumbersCheck is not None
             lineNumbersCheck.setChecked(False)
@@ -250,6 +279,9 @@ def test_okWritesBackAndSaves(qapp: QApplication, tmp_path: Path) -> None:
             assert settings.Editor.FontFamily == family
             assert settings.Editor.FontSize == 30.0
             assert settings.Keyboard.LearnDlgKbdAlwaysOn is False
+            assert settings.Main.RecentMaxCount == 20
+            assert settings.Main.RecentFoldersMaxCount == 5
+            assert settings.Main.AutoSaveInterval == 30
             assert settings.Editor.LineNumbers is False
             assert settings.Editor.AutoEnveloping is False
             assert settings.Editor.WordWrap is False
@@ -259,6 +291,9 @@ def test_okWritesBackAndSaves(qapp: QApplication, tmp_path: Path) -> None:
             assert settings.Editor.Style is EditorStyles.Notebook
             data = tomllib.loads(source.tomlFile.read_text(encoding="utf-8"))
             assert data["Main"]["Theme"] == "HighContrast"
+            assert data["Main"]["RecentMaxCount"] == 20
+            assert data["Main"]["RecentFoldersMaxCount"] == 5
+            assert data["Main"]["AutoSaveInterval"] == 30
             assert data["Editor"]["LineNumbers"] is False
             assert data["Editor"]["AutoEnveloping"] is False
             assert data["Editor"]["WordWrap"] is False
@@ -352,6 +387,9 @@ def test_acceptedPreferencesApplyLive(qapp: QApplication, tmp_path: Path) -> Non
             settings.Editor.RegionWash = False
             settings.Editor.AssistMode = False
             settings.Editor.Style = EditorStyles.Notebook
+            settings.Main.RecentMaxCount = 3
+            settings.Main.RecentFoldersMaxCount = 2
+            settings.Main.AutoSaveInterval = 10
             window.ui.actionPreferences.trigger()
 
             assert (
@@ -380,6 +418,11 @@ def test_acceptedPreferencesApplyLive(qapp: QApplication, tmp_path: Path) -> Non
             # Assist mode settles through its action, like its siblings.
             assert not window.ui.actionAssistMode.isChecked()
             assert not editor.isAssistEnabled()
+            # The autosave timer reschedules, and the recent lists take the
+            # new limits without a restart.
+            assert window.autoSaveTimer.interval() == 10 * 60_000
+            assert window.recent.limit == 3
+            assert window.recentFolders.limit == 2
         finally:
             qapp.setPalette(originalPalette)
             qapp.setStyle(QStyleFactory.create(originalStyle))

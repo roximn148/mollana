@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The Preferences dialog's Application group gains three fields: the
+  recent-files and recent-folders limits (1 – 25 entries each) and the
+  autosave interval (1 – 60 minutes). The spins take their ranges from the
+  settings' defined limits; the settled values apply without a restart, and
+  an autosave interval above 60 in `preferences.toml` resets to the default.
 - Clicking a roman-input suggestion commits that suggestion — the row you
   clicked, not only the highlighted one — including the Learn row.
 - The `+ [word]` Learn row now appears for every non-empty typed word, not

@@ -13,6 +13,7 @@ editor switches, and log level — see ``MainWindow._applyPreferences``).
 """
 
 # ******************************************************************************
+from pydantic import BaseModel
 from PySide6.QtGui import QFontDatabase
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -26,8 +27,37 @@ from PySide6.QtWidgets import (
 )
 
 from mollana.infra.logging import getLogger
-from mollana.infra.settings import EditorStyles, LogLevels, RSettings, Themes
+from mollana.infra.settings import EditorStyles, LogLevels, MainConfig, RSettings, Themes
 from mollana.ui.fonts import resolveTypeface
+
+
+# ******************************************************************************
+def _settingLimits(model: type[BaseModel], fieldName: str) -> tuple[int, int]:
+    """The ``(minimum, maximum)`` spin range ``model`` defines for ``fieldName``.
+
+    Pydantic keeps a field's constraints in its metadata — ``Gt``/``Ge``
+    bound the minimum (``Gt(0)`` on an integer means one), ``Le`` the
+    maximum — so the dialog's spin boxes read their ranges from the model
+    instead of repeating its numbers.
+    """
+    minimum = 1
+    maximum: int | None = None
+    for constraint in model.model_fields[fieldName].metadata:
+        gt = getattr(constraint, "gt", None)
+        ge = getattr(constraint, "ge", None)
+        le = getattr(constraint, "le", None)
+        if gt is not None:
+            minimum = max(minimum, gt + 1)
+        if ge is not None:
+            minimum = max(minimum, ge)
+        if le is not None:
+            maximum = le if maximum is None else min(maximum, le)
+    if maximum is None:
+        # Every field the dialog exposes defines an upper bound; a missing
+        # one falls back to the spin's own default rather than crashing.
+        getLogger("ui").warning(f"Settings field {fieldName} defines no upper bound")
+        maximum = 99
+    return minimum, maximum
 
 
 # ******************************************************************************
@@ -56,11 +86,24 @@ class PreferencesDialog(QDialog):
         self._logLevel = QComboBox(application)
         self._logLevel.setObjectName("fieldLogLevel")
         self._logLevel.addItems([level.value for level in LogLevels])
+        self._recentMaxCount = QSpinBox(application)
+        self._recentMaxCount.setObjectName("fieldRecentMaxCount")
+        self._recentMaxCount.setRange(*_settingLimits(MainConfig, "RecentMaxCount"))
+        self._recentFoldersMaxCount = QSpinBox(application)
+        self._recentFoldersMaxCount.setObjectName("fieldRecentFoldersMaxCount")
+        self._recentFoldersMaxCount.setRange(*_settingLimits(MainConfig, "RecentFoldersMaxCount"))
+        self._autoSaveInterval = QSpinBox(application)
+        self._autoSaveInterval.setObjectName("fieldAutoSaveInterval")
+        self._autoSaveInterval.setRange(*_settingLimits(MainConfig, "AutoSaveInterval"))
+        self._autoSaveInterval.setSuffix(" min")
         self._learnDlgKeyboard = QCheckBox(application)
         self._learnDlgKeyboard.setObjectName("fieldLearnDlgKeyboard")
         self._learnDlgKeyboard.setText("Show the on-screen keyboard in the Add Word dialog")
         applicationForm.addRow("Theme", self._theme)
         applicationForm.addRow("Log level", self._logLevel)
+        applicationForm.addRow("Recent Files Limit", self._recentMaxCount)
+        applicationForm.addRow("Recent Folders Limit", self._recentFoldersMaxCount)
+        applicationForm.addRow("Autosave Interval", self._autoSaveInterval)
         applicationForm.addRow(self._learnDlgKeyboard)
         layout.addWidget(application)
 
@@ -133,6 +176,9 @@ class PreferencesDialog(QDialog):
         self._assistMode.setChecked(settings.Editor.AssistMode)
 
         self._logLevel.setCurrentText(settings.Main.LogLevel.value)
+        self._recentMaxCount.setValue(settings.Main.RecentMaxCount)
+        self._recentFoldersMaxCount.setValue(settings.Main.RecentFoldersMaxCount)
+        self._autoSaveInterval.setValue(settings.Main.AutoSaveInterval)
         self._learnDlgKeyboard.setChecked(settings.Keyboard.LearnDlgKbdAlwaysOn)
 
     # **************************************************************************
@@ -141,6 +187,9 @@ class PreferencesDialog(QDialog):
         settings = self._settings
         settings.Main.Theme = Themes(self._theme.currentText())
         settings.Main.LogLevel = LogLevels(self._logLevel.currentText())
+        settings.Main.RecentMaxCount = self._recentMaxCount.value()
+        settings.Main.RecentFoldersMaxCount = self._recentFoldersMaxCount.value()
+        settings.Main.AutoSaveInterval = self._autoSaveInterval.value()
         settings.Editor.FontFamily = self._fontFamily.currentText()
         settings.Editor.FontSize = float(self._fontSize.value())
         settings.Editor.Style = EditorStyles(self._editorStyle.currentText())

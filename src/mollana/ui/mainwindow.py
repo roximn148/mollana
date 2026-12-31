@@ -1093,7 +1093,8 @@ class MainWindow(QMainWindow):
         """Apply the settled preferences to the running window.
 
         The theme repaints, the editor re-fonts, the editor switches follow,
-        and the log level settles live.
+        the autosave timer reschedules, the recent lists take their new
+        limits, and the log level settles live.
         """
         application = QApplication.instance()
         if isinstance(application, QApplication):
@@ -1110,6 +1111,11 @@ class MainWindow(QMainWindow):
         self.ui.actionWhitespace.setChecked(self.settings.Editor.Whitespace)
         self.ui.actionRegionHighlight.setChecked(self.settings.Editor.RegionWash)
         self.ui.actionAssistMode.setChecked(self.settings.Editor.AssistMode)
+        # The autosave interval and the recent-list limits settle live too:
+        # the timer reschedules, and the lists trim at their next add.
+        self.autoSaveTimer.setInterval(self.settings.Main.AutoSaveInterval * 60_000)
+        self.recent.limit = self.settings.Main.RecentMaxCount
+        self.recentFolders.limit = self.settings.Main.RecentFoldersMaxCount
         self._applyEditorPreferences()
         getLogger().setLevel(self.settings.Main.LogLevel)
 

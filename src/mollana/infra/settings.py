@@ -94,7 +94,9 @@ class MainConfig(BaseModel):
         description="List of recent folders",
     )
     AutoSaveInterval: PositiveInt = Field(
-        default=5, description="Interval in minutes for autosave. Default is 5"
+        default=5,
+        le=60,
+        description="Interval in minutes for autosave [1 - 60]. Default is 5",
     )
 
 

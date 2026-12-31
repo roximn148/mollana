@@ -47,6 +47,7 @@ def test_loaderCreatesMissingFile(tmp_path: Path) -> None:
     assert isinstance(config["Main"], MainConfig)
     assert config["Main"].RecentMaxCount == 10
     assert config["Main"].RecentFoldersMaxCount == 10
+    assert config["Main"].AutoSaveInterval == 5
 
 
 # ******************************************************************************
@@ -124,15 +125,28 @@ def test_loaderResetsAnInvalidValueToItsDefault(tmp_path: Path) -> None:
 
 
 # ******************************************************************************
+def test_loaderResetsAnOutOfRangeAutosaveInterval(tmp_path: Path) -> None:
+    """The autosave interval caps at 60 minutes: a larger value resets to the default."""
+    source = TomlSource(tomlFile=tmp_path / CONFIG_FILENAME)
+    source.tomlFile.write_text("[Main]\nAutoSaveInterval = 90\n", encoding="utf-8")
+    config: dict = {}
+
+    TomlLoader.populate_config(config, source)
+
+    assert config["Main"].AutoSaveInterval == 5
+
+
+# ******************************************************************************
 def test_settingsLoadTheTomlValues(tmp_path: Path) -> None:
     source = TomlSource(tomlFile=tmp_path / CONFIG_FILENAME)
     source.tomlFile.write_text(
-        '[Main]\nRecentMaxCount = 7\nTheme = "Dark"\n',
+        '[Main]\nRecentMaxCount = 7\nAutoSaveInterval = 15\nTheme = "Dark"\n',
         encoding="utf-8",
     )
     with RSettings.change_config_sources(source):
         settings = RSettings()
         assert settings.Main.RecentMaxCount == 7
+        assert settings.Main.AutoSaveInterval == 15
         assert settings.Main.Theme is Themes.Dark
 
 
@@ -142,11 +156,13 @@ def test_saveWritesTheCurrentValues(tmp_path: Path) -> None:
     with RSettings.change_config_sources(source):
         settings = RSettings()
         settings.Main.RecentMaxCount = 5
+        settings.Main.AutoSaveInterval = 15
         settings.Main.Theme = Themes.Dark
         settings.save()
 
     data = tomllib.loads(source.tomlFile.read_text(encoding="utf-8"))
     assert data["Main"]["RecentMaxCount"] == 5
+    assert data["Main"]["AutoSaveInterval"] == 15
     assert data["Main"]["Theme"] == "Dark"
 
 
