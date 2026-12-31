@@ -92,9 +92,11 @@ class MainWindow(QMainWindow):
         self.ui.actionRegionHighlight.setChecked(self.settings.Editor.RegionWash)
         self.ui.actionAssistMode.setChecked(self.settings.Editor.AssistMode)
         self.autoSaveTimer = QTimer(self)
-        self.autoSaveTimer.setInterval(self.settings.Main.AutoSaveInterval * 60_000)
         self.autoSaveTimer.timeout.connect(self.onAutoSave)
-        self.autoSaveTimer.start()
+        # An autosave interval of 0 turns the feature off: the timer stays stopped.
+        if self.settings.Main.AutoSaveInterval > 0:
+            self.autoSaveTimer.setInterval(self.settings.Main.AutoSaveInterval * 60_000)
+            self.autoSaveTimer.start()
 
         self.recent = RecentFiles(
             paths=self.settings.Main.RecentFiles,
@@ -1093,8 +1095,8 @@ class MainWindow(QMainWindow):
         """Apply the settled preferences to the running window.
 
         The theme repaints, the editor re-fonts, the editor switches follow,
-        the autosave timer reschedules, the recent lists take their new
-        limits, and the log level settles live.
+        the autosave timer reschedules or stops, the recent lists take their
+        new limits, and the log level settles live.
         """
         application = QApplication.instance()
         if isinstance(application, QApplication):
@@ -1112,8 +1114,13 @@ class MainWindow(QMainWindow):
         self.ui.actionRegionHighlight.setChecked(self.settings.Editor.RegionWash)
         self.ui.actionAssistMode.setChecked(self.settings.Editor.AssistMode)
         # The autosave interval and the recent-list limits settle live too:
-        # the timer reschedules, and the lists trim at their next add.
-        self.autoSaveTimer.setInterval(self.settings.Main.AutoSaveInterval * 60_000)
+        # the timer reschedules — or stops, since 0 turns autosave off — and
+        # the lists trim at their next add.
+        if self.settings.Main.AutoSaveInterval > 0:
+            self.autoSaveTimer.setInterval(self.settings.Main.AutoSaveInterval * 60_000)
+            self.autoSaveTimer.start()
+        else:
+            self.autoSaveTimer.stop()
         self.recent.limit = self.settings.Main.RecentMaxCount
         self.recentFolders.limit = self.settings.Main.RecentFoldersMaxCount
         self._applyEditorPreferences()

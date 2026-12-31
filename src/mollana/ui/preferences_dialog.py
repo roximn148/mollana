@@ -40,7 +40,7 @@ def _settingLimits(model: type[BaseModel], fieldName: str) -> tuple[int, int]:
     maximum — so the dialog's spin boxes read their ranges from the model
     instead of repeating its numbers.
     """
-    minimum = 1
+    minimum = 0
     maximum: int | None = None
     for constraint in model.model_fields[fieldName].metadata:
         gt = getattr(constraint, "gt", None)

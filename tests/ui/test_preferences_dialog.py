@@ -157,7 +157,7 @@ def test_dialogSeedsFromSettings(qapp: QApplication, tmp_path: Path) -> None:
             autoSaveSpin = dialog.findChild(QSpinBox, "fieldAutoSaveInterval")
             assert autoSaveSpin is not None
             assert autoSaveSpin.value() == 15
-            assert (autoSaveSpin.minimum(), autoSaveSpin.maximum()) == (1, 60)
+            assert (autoSaveSpin.minimum(), autoSaveSpin.maximum()) == (0, 60)
             assert autoSaveSpin.suffix() == " min"
             lineNumbersCheck = dialog.findChild(QCheckBox, "fieldLineNumbers")
             assert lineNumbersCheck is not None
@@ -423,6 +423,10 @@ def test_acceptedPreferencesApplyLive(qapp: QApplication, tmp_path: Path) -> Non
             assert window.autoSaveTimer.interval() == 10 * 60_000
             assert window.recent.limit == 3
             assert window.recentFolders.limit == 2
+            # An interval of 0 turns autosave off: the timer stops.
+            settings.Main.AutoSaveInterval = 0
+            window.ui.actionPreferences.trigger()
+            assert not window.autoSaveTimer.isActive()
         finally:
             qapp.setPalette(originalPalette)
             qapp.setStyle(QStyleFactory.create(originalStyle))

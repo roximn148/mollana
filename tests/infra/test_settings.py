@@ -137,6 +137,30 @@ def test_loaderResetsAnOutOfRangeAutosaveInterval(tmp_path: Path) -> None:
 
 
 # ******************************************************************************
+def test_loaderAcceptsZeroAutosaveInterval(tmp_path: Path) -> None:
+    """An autosave interval of 0 is valid: it turns the feature off."""
+    source = TomlSource(tomlFile=tmp_path / CONFIG_FILENAME)
+    source.tomlFile.write_text("[Main]\nAutoSaveInterval = 0\n", encoding="utf-8")
+    config: dict = {}
+
+    TomlLoader.populate_config(config, source)
+
+    assert config["Main"].AutoSaveInterval == 0
+
+
+# ******************************************************************************
+def test_loaderResetsANegativeAutosaveInterval(tmp_path: Path) -> None:
+    """The autosave interval floors at 0: a negative value resets to the default."""
+    source = TomlSource(tomlFile=tmp_path / CONFIG_FILENAME)
+    source.tomlFile.write_text("[Main]\nAutoSaveInterval = -1\n", encoding="utf-8")
+    config: dict = {}
+
+    TomlLoader.populate_config(config, source)
+
+    assert config["Main"].AutoSaveInterval == 5
+
+
+# ******************************************************************************
 def test_settingsLoadTheTomlValues(tmp_path: Path) -> None:
     source = TomlSource(tomlFile=tmp_path / CONFIG_FILENAME)
     source.tomlFile.write_text(

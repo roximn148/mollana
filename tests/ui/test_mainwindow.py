@@ -249,6 +249,17 @@ def test_newDocumentInheritsTheAssistToggle(qapp: QApplication, tmp_path: Path) 
 
 
 # ******************************************************************************
+def test_autosaveTimerStaysStoppedAtZeroInterval(
+    qapp: QApplication, tmp_path: Path
+) -> None:
+    """An autosave interval of 0 turns the feature off: the timer never starts."""
+    settings = StubSettings(Main=StubMain(AutoSaveInterval=0))
+    window = _window(tmp_path, settings)
+    assert not window.autoSaveTimer.isActive()
+    window.close()
+
+
+# ******************************************************************************
 def test_whitespaceToggleReachesEveryOpenDocument(qapp: QApplication, tmp_path: Path) -> None:
     """Toggling the action shows or hides whitespace marks in every open
     editor, not just the active one, and remembers the choice."""
