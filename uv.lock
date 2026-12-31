@@ -439,15 +439,15 @@ wheels = [
 
 [[package]]
 name = "pyraya"
-version = "0.1.0a25"
+version = "0.1.0a26"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pyside6-essentials" },
     { name = "romanalfaz" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/88/be/f99892c23fcf588da4357dd80447d879669f9ec59522ce5a4de01287cb4d/pyraya-0.1.0a25.tar.gz", hash = "sha256:14be6ac960566cdf88264ed228081ed64a40cf6e2bc6b9a14389643bef7e8fcf", size = 640750, upload-time = "2026-12-29T03:48:05.895Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/2a/c3/a39c36e059f9770e2ea952e76e16239185e6fac7d59bb76cef19accff179/pyraya-0.1.0a26.tar.gz", hash = "sha256:969067875fbbc2903d4871af8a2a44e2324fc1f9839ac95d146928611f063b19", size = 652361, upload-time = "2026-12-31T00:48:49.499Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/19/2b/f79e0c9868b45584de6f289a7b0e43f36fa8935bbb2612a3b7b689b3a5eb/pyraya-0.1.0a25-py3-none-any.whl", hash = "sha256:33cc88cbc30d3795d21d8d8ffc52572b10f498bd4b4dd2b6eeffde1f1ea13f0c", size = 629706, upload-time = "2026-12-29T03:48:04.495Z" },
+    { url = "https://files.pythonhosted.org/packages/54/e4/921f0d27a83d73c7e9220d9a2aaa20ef7ad100009f387aeb258678cc52d0/pyraya-0.1.0a26-py3-none-any.whl", hash = "sha256:034983482f11ef69d93cdc6cf1d563156ddc98297c103c7da0220ab7c92f24c7", size = 640608, upload-time = "2026-12-31T00:48:47.906Z" },
 ]
 
 [[package]]
